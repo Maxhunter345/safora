@@ -1,0 +1,98 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  serverTimestamp,
+} from 'firebase/firestore';
+
+import { db } from './firebase';
+import { SubProfile } from '../types/profile';
+
+export type UserDocument = {
+  email: string;
+  displayName: string;
+  activeSubProfileId: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+};
+
+function defaultSelfProfile(displayName: string): SubProfile {
+  return {
+    id: 'sub-self',
+    name: `${displayName} (Self)`,
+    avatar: 'user',
+    relationship: 'Self',
+    allergens: [],
+    notes: 'Primary account profile',
+    createdAt: Date.now(),
+  };
+}
+
+/** Creates the Firestore user doc + default Self sub-profile if missing. */
+export async function ensureUserDocument(
+  uid: string,
+  email: string,
+  displayName?: string
+): Promise<{ user: UserDocument; subProfiles: SubProfile[] }> {
+  const name = displayName?.trim() || email.split('@')[0] || 'User';
+  const userRef = doc(db, 'users', uid);
+  const existing = await getDoc(userRef);
+
+  if (!existing.exists()) {
+    const self = defaultSelfProfile(name);
+    const user: UserDocument = {
+      email,
+      displayName: name,
+      activeSubProfileId: self.id,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    await setDoc(userRef, user);
+    await setDoc(doc(db, 'users', uid, 'subProfiles', self.id), self);
+
+    return { user, subProfiles: [self] };
+  }
+
+  const user = existing.data() as UserDocument;
+  const snap = await getDocs(collection(db, 'users', uid, 'subProfiles'));
+  const subProfiles = snap.docs.map((item) => item.data() as SubProfile);
+
+  if (subProfiles.length === 0) {
+    const self = defaultSelfProfile(user.displayName || name);
+    await setDoc(doc(db, 'users', uid, 'subProfiles', self.id), self);
+    return { user, subProfiles: [self] };
+  }
+
+  return { user, subProfiles };
+}
+
+export async function saveSubProfiles(uid: string, subProfiles: SubProfile[]): Promise<void> {
+  await Promise.all(
+    subProfiles.map((profile) =>
+      setDoc(doc(db, 'users', uid, 'subProfiles', profile.id), profile, { merge: true })
+    )
+  );
+}
+
+export async function updateActiveSubProfileId(uid: string, activeSubProfileId: string): Promise<void> {
+  await setDoc(
+    doc(db, 'users', uid),
+    { activeSubProfileId, updatedAt: serverTimestamp() },
+    { merge: true }
+  );
+}
+
+export async function updateUserDocument(
+  uid: string,
+  data: Partial<Pick<UserDocument, 'displayName' | 'email' | 'activeSubProfileId'>>
+): Promise<void> {
+  await setDoc(
+    doc(db, 'users', uid),
+    { ...data, updatedAt: serverTimestamp() },
+    { merge: true }
+  );
+}
+
