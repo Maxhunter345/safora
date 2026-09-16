@@ -1,0 +1,162 @@
+﻿import React, { useState, useMemo } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  TouchableOpacity,
+  SafeAreaView,
+  Alert,
+} from 'react-native';
+
+import { colors, radii, spacing, typography } from '../constants/theme';
+import { useScanHistory } from '../hooks/useScanHistory';
+import { ScanHistoryRecord } from '../types/history';
+import { HistoryFilterPills, HistoryFilterType } from '../components/history/HistoryFilterPills';
+import { HistoryItemCard } from '../components/history/HistoryItemCard';
+
+export interface HistoryScreenProps {
+  onSelectRecord?: (record: ScanHistoryRecord) => void;
+}
+
+export const HistoryScreen: React.FC<HistoryScreenProps> = ({ onSelectRecord }) => {
+  const { history, deleteRecord, clearAll } = useScanHistory();
+  const [filterRisk, setFilterRisk] = useState<HistoryFilterType>('ALL');
+
+  const filteredHistory = useMemo(() => {
+    if (filterRisk === 'ALL') return history;
+    return history.filter((item) => item.result.overallRisk === filterRisk);
+  }, [history, filterRisk]);
+
+  const counts = useMemo(
+    () => ({
+      ALL: history.length,
+      DANGER: history.filter((item) => item.result.overallRisk === 'DANGER').length,
+      WARNING: history.filter((item) => item.result.overallRisk === 'WARNING').length,
+      SAFE: history.filter((item) => item.result.overallRisk === 'SAFE').length,
+    }),
+    [history]
+  );
+
+  const handleClearAll = () => {
+    Alert.alert('Hapus Semua Riwayat', 'Apakah Anda yakin ingin menghapus seluruh catatan riwayat scan?', [
+      { text: 'Batal', style: 'cancel' },
+      { text: 'Hapus Semua', style: 'destructive', onPress: clearAll },
+    ]);
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.container}>
+        {/* Unified Header */}
+        <View style={styles.header}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title}>Scan History</Text>
+            <Text style={styles.subtitle}>{history.length} evaluasi produk tercatat</Text>
+          </View>
+
+          {history.length > 0 && (
+            <TouchableOpacity onPress={handleClearAll} style={styles.clearBtn} hitSlop={8}>
+              <Text style={styles.clearText}>Clear Log</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* Modular Filter Pills */}
+        <HistoryFilterPills
+          activeFilter={filterRisk}
+          counts={counts}
+          onSelectFilter={setFilterRisk}
+        />
+
+        {/* Scan List */}
+        <FlatList
+          data={filteredHistory}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <HistoryItemCard
+              record={item}
+              onPress={() => onSelectRecord?.(item)}
+              onDelete={() => deleteRecord(item.id)}
+            />
+          )}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Text style={styles.emptyIcon}>📋</Text>
+              <Text style={styles.emptyTitle}>Belum Ada Riwayat Scan</Text>
+              <Text style={styles.emptySubtitle}>
+                {filterRisk === 'ALL'
+                  ? 'Arahkan kamera ke kemasan makanan atau gunakan input manual untuk memeriksa alergen.'
+                  : 'Tidak ada produk dengan kategori ' + filterRisk + '.'}
+              </Text>
+            </View>
+          }
+        />
+      </View>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  container: {
+    flex: 1,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: spacing.xs,
+  },
+  title: {
+    ...typography.titlePage,
+  },
+  subtitle: {
+    ...typography.subtitle,
+    marginTop: 3,
+  },
+  clearBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radii.sm,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  clearText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.danger,
+  },
+  listContent: {
+    paddingTop: spacing.sm,
+    paddingBottom: 40,
+  },
+  emptyContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 60,
+    paddingHorizontal: spacing.xl,
+  },
+  emptyIcon: {
+    fontSize: 42,
+    marginBottom: spacing.md,
+  },
+  emptyTitle: {
+    ...typography.titleSection,
+    textAlign: 'center',
+    marginBottom: spacing.xs,
+  },
+  emptySubtitle: {
+    ...typography.subtitle,
+    textAlign: 'center',
+    lineHeight: 19,
+  },
+});
