@@ -89,6 +89,10 @@ let inMemoryHistory: ScanHistoryRecord[] = [...INITIAL_HISTORY];
 let isHistoryLoaded = false;
 
 export const historyService = {
+  getCached(): ScanHistoryRecord[] {
+    return [...inMemoryHistory];
+  },
+
   async getAll(): Promise<ScanHistoryRecord[]> {
     if (!isHistoryLoaded) {
       try {

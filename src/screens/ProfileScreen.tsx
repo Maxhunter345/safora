@@ -16,6 +16,8 @@ import { AllergenDefinition } from '../types/allergen';
 import { SubProfile } from '../types/profile';
 import { useProfiles, AccountDetails } from '../hooks/useProfiles';
 import { useAuth } from '../hooks/useAuth';
+import { useRouter } from 'expo-router';
+import { useLanguage } from '../i18n/LanguageContext';
 
 import { SubProfileSelector } from '../components/profile/SubProfileSelector';
 import { ProfileAccountCard } from '../components/profile/ProfileAccountCard';
@@ -25,6 +27,8 @@ import { ProfileEditorModal } from '../components/profile/ProfileEditorModal';
 import { AllergenInfoModal } from '../components/profile/AllergenInfoModal';
 
 export const ProfileScreen: React.FC = () => {
+  const router = useRouter();
+  const { t } = useLanguage();
   const {
     account,
     subProfiles,
@@ -81,9 +85,7 @@ export const ProfileScreen: React.FC = () => {
   };
 
   const handleOpenAccountEditor = () => {
-    setEditorMode('account');
-    setProfileDraft(null);
-    setEditorModalVisible(true);
+    router.push('/settings');
   };
 
   const handleOpenProfileEditor = (profile: SubProfile) => {
@@ -116,12 +118,12 @@ export const ProfileScreen: React.FC = () => {
 
   const handleLogout = () => {
     Alert.alert(
-      'Log Out',
-      'Apakah Anda yakin ingin keluar dari akun?',
+      t('profile.logout'),
+      t('profile.logoutConfirm'),
       [
-        { text: 'Batal', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Keluar',
+          text: t('profile.logout'),
           style: 'destructive',
           onPress: () => logout(),
         },
@@ -138,10 +140,7 @@ export const ProfileScreen: React.FC = () => {
       >
         {/* Header */}
         <View style={styles.pageHeader}>
-          <Text style={styles.pageTitle}>Profile & Settings</Text>
-          <Text style={styles.pageSubtitle}>
-            Atur profil anggota keluarga dan daftar alergen yang ingin dihindari.
-          </Text>
+          <Text style={styles.pageTitle}>{t('profile.title')}</Text>
         </View>
 
         {/* 1. Modular Account Card */}
@@ -172,7 +171,7 @@ export const ProfileScreen: React.FC = () => {
                 Allergen{activeProfile ? ` (${activeProfile.name})` : ''}
               </Text>
               <Text style={styles.sectionSubtitle}>
-                Geser daftar alergen ke kiri untuk menghapusnya dari profil ini.
+                {t('profile.swipeToDelete')}
               </Text>
             </View>
             <View style={styles.countPill}>
@@ -285,10 +284,6 @@ const styles = StyleSheet.create({
   },
   pageTitle: {
     ...typography.titlePage,
-  },
-  pageSubtitle: {
-    ...typography.subtitle,
-    marginTop: 3,
   },
   divider: {
     height: 1,

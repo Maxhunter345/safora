@@ -4,6 +4,7 @@ import { Feather, Ionicons } from '@expo/vector-icons';
 
 import { colors, radii, spacing, typography } from '../constants/theme';
 import { ScanHistoryRecord } from '../types/history';
+import { useLanguage } from '../i18n/LanguageContext';
 
 type DashboardScreenProps = {
   accountName: string;
@@ -13,57 +14,64 @@ type DashboardScreenProps = {
   onOpenHistory: () => void;
 };
 
-function riskLabel(record: ScanHistoryRecord) {
-  return record.result.overallRisk === 'DANGER' ? 'WARNING' : record.result.overallRisk;
-}
-
 export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   accountName,
   history,
   onStartScan,
   onOpenProfile,
   onOpenHistory,
-}) => (
-  <SafeAreaView style={styles.safeArea}>
-    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.greeting}>Hi, {accountName}</Text>
-          <Text style={styles.subGreeting}>Check ingredients before you buy.</Text>
-        </View>
-        <TouchableOpacity style={styles.profileButton} onPress={onOpenProfile} accessibilityLabel="Buka profile">
-          <Feather name="user" size={22} color={colors.textPrimary} />
-        </TouchableOpacity>
-      </View>
+}) => {
+  const { t } = useLanguage();
 
-      <TouchableOpacity style={styles.scanCard} onPress={onStartScan} activeOpacity={0.9}>
-        <View style={styles.scanIconCircle}><Ionicons name="scan-outline" size={34} color="#111827" /></View>
-        <Text style={styles.scanTitle}>Scan Product</Text>
-        <Text style={styles.scanDescription}>Extract and cross-reference ingredients instantly</Text>
-      </TouchableOpacity>
+  function riskLabel(record: ScanHistoryRecord) {
+    if (record.result.overallRisk === 'SAFE') return t('dashboard.risk.safe');
+    if (record.result.overallRisk === 'DANGER') return t('dashboard.risk.danger');
+    return t('dashboard.risk.warning');
+  }
 
-      <View style={styles.recentHeader}>
-        <Text style={styles.recentTitle}>Recent Scans</Text>
-        <TouchableOpacity onPress={onOpenHistory}><Text style={styles.historyLink}>View History</Text></TouchableOpacity>
-      </View>
-
-      <View style={styles.recentList}>
-        {history.slice(0, 2).map((record) => (
-          <TouchableOpacity key={record.id} style={styles.recentRow} onPress={onOpenHistory}>
-            <View style={styles.productIcon}><Feather name="package" size={20} color="#64748B" /></View>
-            <View style={styles.recentText}>
-              <Text style={styles.productName} numberOfLines={1}>{record.productName}</Text>
-              <Text style={styles.productTime}>{new Date(record.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</Text>
-            </View>
-            <View style={[styles.statusBadge, record.result.overallRisk === 'SAFE' ? styles.safeBadge : styles.warningBadge]}>
-              <Text style={[styles.statusText, record.result.overallRisk === 'SAFE' ? styles.safeText : styles.warningText]}>{riskLabel(record)}</Text>
-            </View>
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.greeting}>
+              {t('dashboard.greeting')}
+              {accountName}
+            </Text>
+          </View>
+          <TouchableOpacity style={styles.profileButton} onPress={onOpenProfile} accessibilityLabel="Buka profile">
+            <Feather name="user" size={22} color={colors.textPrimary} />
           </TouchableOpacity>
-        ))}
-      </View>
-    </ScrollView>
-  </SafeAreaView>
-);
+        </View>
+
+        <TouchableOpacity style={styles.scanCard} onPress={onStartScan} activeOpacity={0.9}>
+          <View style={styles.scanIconCircle}><Ionicons name="scan-outline" size={34} color="#111827" /></View>
+          <Text style={styles.scanTitle}>{t('dashboard.scanProduct')}</Text>
+        </TouchableOpacity>
+
+        <View style={styles.recentHeader}>
+          <Text style={styles.recentTitle}>{t('dashboard.recentScans')}</Text>
+          <TouchableOpacity onPress={onOpenHistory}><Text style={styles.historyLink}>{t('dashboard.viewHistory')}</Text></TouchableOpacity>
+        </View>
+
+        <View style={styles.recentList}>
+          {history.slice(0, 2).map((record) => (
+            <TouchableOpacity key={record.id} style={styles.recentRow} onPress={onOpenHistory}>
+              <View style={styles.productIcon}><Feather name="package" size={20} color="#64748B" /></View>
+              <View style={styles.recentText}>
+                <Text style={styles.productName} numberOfLines={1}>{record.productName}</Text>
+                <Text style={styles.productTime}>{new Date(record.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</Text>
+              </View>
+              <View style={[styles.statusBadge, record.result.overallRisk === 'SAFE' ? styles.safeBadge : styles.warningBadge]}>
+                <Text style={[styles.statusText, record.result.overallRisk === 'SAFE' ? styles.safeText : styles.warningText]}>{riskLabel(record)}</Text>
+              </View>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#FFFFFF' },
@@ -71,10 +79,6 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.sm, marginBottom: spacing.xl },
   greeting: {
     ...typography.titlePage,
-  },
-  subGreeting: {
-    ...typography.subtitle,
-    marginTop: 3,
   },
   profileButton: {
     width: 44,
@@ -87,7 +91,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   scanCard: {
-    minHeight: 186,
+    minHeight: 148,
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.lg,
@@ -95,24 +99,18 @@ const styles = StyleSheet.create({
     backgroundColor: '#111827',
   },
   scanIconCircle: {
-    width: 62,
-    height: 62,
-    borderRadius: 31,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#FFFFFF',
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm,
   },
   scanTitle: {
     fontSize: 18,
     fontWeight: '700',
     color: '#FFFFFF',
-  },
-  scanDescription: {
-    ...typography.subtitle,
-    color: '#E2E8F0',
-    textAlign: 'center',
-    marginTop: 6,
   },
   recentHeader: {
     flexDirection: 'row',

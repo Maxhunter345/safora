@@ -36,7 +36,6 @@ export function LoginScreen() {
     <AuthScreenShell
       title="Login"
       heading="Welcome Back"
-      subtitle="Please log in to manage your allergen profile."
       footer={
         <View style={authStyles.linkRow}>
           <Text style={authStyles.linkMuted}>Don&apos;t have an account?</Text>

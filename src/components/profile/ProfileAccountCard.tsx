@@ -30,14 +30,16 @@ export const ProfileAccountCard: React.FC<ProfileAccountCardProps> = ({
         <Text style={styles.name} numberOfLines={1}>
           {isGuest ? (account.name || 'Tamu (Guest)') : (account.name || userEmail?.split('@')[0] || 'User')}
         </Text>
-        <Text style={styles.email} numberOfLines={1}>
-          {isGuest ? 'Penyimpanan Lokal (Tanpa Akun)' : (userEmail || account.email || 'Akun Terhubung')}
-        </Text>
+        {!isGuest && (
+          <Text style={styles.email} numberOfLines={1}>
+            {userEmail || account.email || 'Akun Terhubung'}
+          </Text>
+        )}
       </View>
 
       <View style={styles.actionsRow}>
-        <TouchableOpacity style={styles.editBtn} onPress={onEditPress} accessibilityLabel="Edit profile">
-          <Text style={styles.editBtnText}>Edit</Text>
+        <TouchableOpacity style={styles.editBtn} onPress={onEditPress} accessibilityLabel="Pengaturan">
+          <Feather name="settings" size={17} color="#64748B" />
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -91,19 +93,14 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   editBtn: {
-    minHeight: 34,
-    paddingHorizontal: 14,
+    width: 34,
+    height: 34,
     borderRadius: radii.sm,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-  },
-  editBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.textPrimary,
+    backgroundColor: '#F8FAFC',
   },
   logoutBtn: {
     width: 34,

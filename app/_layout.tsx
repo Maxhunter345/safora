@@ -6,6 +6,7 @@ import 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { LanguageProvider } from '@/src/i18n/LanguageContext';
 import { AuthProvider, useAuth } from '@/src/hooks/useAuth';
 import { ProfileProvider } from '@/src/hooks/useProfiles';
 
@@ -46,6 +47,7 @@ function RootNavigation() {
       <Stack.Screen name="register" options={{ headerShown: false }} />
       <Stack.Screen name="forgot-password" options={{ headerShown: false }} />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="settings" options={{ headerShown: false }} />
       <Stack.Screen name="auth" options={{ headerShown: false }} />
       <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
     </Stack>
@@ -58,12 +60,14 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <AuthProvider>
-          <ProfileProvider>
-            <RootNavigation />
-            <StatusBar style="auto" />
-          </ProfileProvider>
-        </AuthProvider>
+        <LanguageProvider>
+          <AuthProvider>
+            <ProfileProvider>
+              <RootNavigation />
+              <StatusBar style="auto" />
+            </ProfileProvider>
+          </AuthProvider>
+        </LanguageProvider>
       </GestureHandlerRootView>
     </ThemeProvider>
   );

@@ -17,7 +17,7 @@ import { colors, spacing, typography } from '../../constants/theme';
 type AuthScreenShellProps = PropsWithChildren<{
   title: string;
   heading: string;
-  subtitle: string;
+  subtitle?: string;
   footer?: React.ReactNode;
   onBack?: () => void;
 }>;
@@ -55,8 +55,8 @@ export function AuthScreenShell({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.heading}>{heading}</Text>
-          <Text style={styles.subtitle}>{subtitle}</Text>
+          <Text style={[styles.heading, !subtitle && styles.headingLowered]}>{heading}</Text>
+          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
           {children}
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </ScrollView>
@@ -198,6 +198,10 @@ const styles = StyleSheet.create({
   heading: {
     ...typography.titlePage,
     marginBottom: 8,
+  },
+  headingLowered: {
+    marginTop: spacing.lg,
+    marginBottom: spacing.xl,
   },
   subtitle: {
     ...typography.subtitle,

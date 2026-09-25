@@ -3,6 +3,8 @@
  * Focuses on high-contrast, instant visual feedback for safety and allergen risks.
  */
 
+import { Platform } from 'react-native';
+
 export const colors = {
   // Brand identity (Medical trust & health)
   primary: '#0284C7',
@@ -167,32 +169,52 @@ export const typography = {
 };
 
 export const shadows = {
-  sm: {
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  md: {
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  lg: {
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.14,
-    shadowRadius: 16,
-    elevation: 8,
-  },
-  dangerAlert: {
-    shadowColor: colors.danger,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 12,
-    elevation: 6,
-  },
+  sm: Platform.select({
+    web: {
+      boxShadow: '0 1px 2px rgba(15, 23, 42, 0.05)',
+    } as any,
+    default: {
+      shadowColor: '#0F172A',
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.05,
+      shadowRadius: 2,
+      elevation: 2,
+    },
+  }),
+  md: Platform.select({
+    web: {
+      boxShadow: '0 4px 8px rgba(15, 23, 42, 0.08)',
+    } as any,
+    default: {
+      shadowColor: '#0F172A',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.08,
+      shadowRadius: 8,
+      elevation: 4,
+    },
+  }),
+  lg: Platform.select({
+    web: {
+      boxShadow: '0 8px 16px rgba(15, 23, 42, 0.14)',
+    } as any,
+    default: {
+      shadowColor: '#0F172A',
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.14,
+      shadowRadius: 16,
+      elevation: 8,
+    },
+  }),
+  dangerAlert: Platform.select({
+    web: {
+      boxShadow: '0 4px 12px rgba(220, 38, 38, 0.25)',
+    } as any,
+    default: {
+      shadowColor: colors.danger,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.25,
+      shadowRadius: 12,
+      elevation: 6,
+    },
+  }),
 };

@@ -3,8 +3,8 @@ import { ScanHistoryRecord } from '../types/history';
 import { historyService } from '../services/historyService';
 
 export function useScanHistory() {
-  const [history, setHistory] = useState<ScanHistoryRecord[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [history, setHistory] = useState<ScanHistoryRecord[]>(() => historyService.getCached());
+  const [loading, setLoading] = useState(false);
 
   const loadHistory = useCallback(async () => {
     setLoading(true);

@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -14,6 +14,7 @@ import { useScanHistory } from '../hooks/useScanHistory';
 import { ScanHistoryRecord } from '../types/history';
 import { HistoryFilterPills, HistoryFilterType } from '../components/history/HistoryFilterPills';
 import { HistoryItemCard } from '../components/history/HistoryItemCard';
+import { useLanguage } from '../i18n/LanguageContext';
 
 export interface HistoryScreenProps {
   onSelectRecord?: (record: ScanHistoryRecord) => void;
@@ -21,6 +22,7 @@ export interface HistoryScreenProps {
 
 export const HistoryScreen: React.FC<HistoryScreenProps> = ({ onSelectRecord }) => {
   const { history, deleteRecord, clearAll } = useScanHistory();
+  const { t } = useLanguage();
   const [filterRisk, setFilterRisk] = useState<HistoryFilterType>('ALL');
 
   const filteredHistory = useMemo(() => {
@@ -39,9 +41,9 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ onSelectRecord }) 
   );
 
   const handleClearAll = () => {
-    Alert.alert('Hapus Semua Riwayat', 'Apakah Anda yakin ingin menghapus seluruh catatan riwayat scan?', [
-      { text: 'Batal', style: 'cancel' },
-      { text: 'Hapus Semua', style: 'destructive', onPress: clearAll },
+    Alert.alert(t('history.clearConfirmTitle'), t('history.clearConfirmMsg'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.delete'), style: 'destructive', onPress: clearAll },
     ]);
   };
 
@@ -51,13 +53,12 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ onSelectRecord }) 
         {/* Unified Header */}
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>Scan History</Text>
-            <Text style={styles.subtitle}>{history.length} evaluasi produk tercatat</Text>
+            <Text style={styles.title}>{t('history.title')}</Text>
           </View>
 
           {history.length > 0 && (
             <TouchableOpacity onPress={handleClearAll} style={styles.clearBtn} hitSlop={8}>
-              <Text style={styles.clearText}>Clear Log</Text>
+              <Text style={styles.clearText}>{t('history.clearLog')}</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -85,7 +86,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ onSelectRecord }) 
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <Text style={styles.emptyIcon}>📋</Text>
-              <Text style={styles.emptyTitle}>Belum Ada Riwayat Scan</Text>
+              <Text style={styles.emptyTitle}>{t('history.empty')}</Text>
               <Text style={styles.emptySubtitle}>
                 {filterRisk === 'ALL'
                   ? 'Arahkan kamera ke kemasan makanan atau gunakan input manual untuk memeriksa alergen.'
