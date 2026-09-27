@@ -71,6 +71,7 @@ export const radii = {
   xxl: 28,
   pill: 999,
   round: 9999,
+  full: 9999,
 };
 
 export const typography = {

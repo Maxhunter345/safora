@@ -5,9 +5,9 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  SafeAreaView,
   Share,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radii, shadows, spacing, typography } from '../constants/theme';
 import { AllergenAnalysisResult } from '../types/allergen';
 import { RiskBanner } from '../components/common/RiskBanner';

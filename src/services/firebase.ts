@@ -2,6 +2,7 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   initializeAuth,
   getAuth,
+  // @ts-ignore
   getReactNativePersistence,
   type Auth,
 } from 'firebase/auth';
