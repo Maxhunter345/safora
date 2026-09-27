@@ -96,3 +96,33 @@ export async function updateUserDocument(
   );
 }
 
+/**
+ * Adds a custom allergen to a specific sub-profile.
+ */
+export async function addCustomAllergenToProfile(
+  uid: string,
+  subProfile: SubProfile,
+  allergenName: string,
+  derivatives: string[]
+): Promise<SubProfile> {
+  const newCustomAllergen = {
+    id: `custom_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+    name: allergenName,
+    derivatives: [allergenName.toLowerCase(), ...derivatives], // ensure the exact name is included
+  };
+
+  const updatedSubProfile: SubProfile = {
+    ...subProfile,
+    customAllergens: [...(subProfile.customAllergens || []), newCustomAllergen],
+  };
+
+  await setDoc(
+    doc(db, 'users', uid, 'subProfiles', subProfile.id),
+    updatedSubProfile,
+    { merge: true }
+  );
+
+  return updatedSubProfile;
+}
+
+

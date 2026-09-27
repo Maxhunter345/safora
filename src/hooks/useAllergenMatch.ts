@@ -4,19 +4,22 @@ import {
   MatchedAllergen,
   HighlightToken,
   RiskLevel,
+  AllergenDefinition
 } from '../types/allergen';
 import { STANDARD_ALLERGENS, PRECAUTIONARY_STATEMENTS } from '../constants/allergens';
+import { CustomAllergen } from '../types/profile';
 
 // Evaluates extracted ingredient text against a list of user allergens.
 
 export function useAllergenMatch(
   extractedText: string,
-  userAllergenIds: string[]
+  userAllergenIds: string[],
+  customAllergens: CustomAllergen[] = []
 ): AllergenAnalysisResult {
   return useMemo(() => {
     const startTime = Date.now();
 
-    if (!extractedText || !extractedText.trim() || userAllergenIds.length === 0) {
+    if (!extractedText || !extractedText.trim() || (userAllergenIds.length === 0 && customAllergens.length === 0)) {
       return {
         overallRisk: 'SAFE' as RiskLevel,
         rawText: extractedText || '',
@@ -32,9 +35,19 @@ export function useAllergenMatch(
     const lowerFullText = extractedText.toLowerCase();
 
     // 1. Resolve selected allergen definitions & derivatives
-    const activeAllergenDefs = STANDARD_ALLERGENS.filter((def) =>
+    const standardDefs = STANDARD_ALLERGENS.filter((def) =>
       userAllergenIds.some((id) => id.toLowerCase() === def.id.toLowerCase())
     );
+
+    const customDefs: AllergenDefinition[] = customAllergens.map((ca) => ({
+      id: ca.id,
+      name: ca.name,
+      icon: '⚠️',
+      category: 'Custom',
+      derivatives: ca.derivatives
+    }));
+
+    const activeAllergenDefs = [...standardDefs, ...customDefs];
 
     // 2. Check for precautionary statements in the full text
     const isPrecautionaryContext = PRECAUTIONARY_STATEMENTS.some((statement) =>

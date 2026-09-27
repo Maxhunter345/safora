@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -22,9 +22,10 @@ export interface AllergenSwipeRowProps {
   id: string;
   name: string;
   onDelete: (id: string) => void;
+  onPress?: () => void;
 }
 
-export const AllergenSwipeRow: React.FC<AllergenSwipeRowProps> = ({ id, name, onDelete }) => {
+export const AllergenSwipeRow: React.FC<AllergenSwipeRowProps> = ({ id, name, onDelete, onPress }) => {
   const translateX = useSharedValue(0);
   const startX = useSharedValue(0);
   const rowWidth = useSharedValue(0);
@@ -75,6 +76,14 @@ export const AllergenSwipeRow: React.FC<AllergenSwipeRowProps> = ({ id, name, on
     [commitDelete, id, rowWidth, startX, translateX]
   );
 
+  const tap = useMemo(() => 
+    Gesture.Tap().onEnd(() => {
+      if (onPress) scheduleOnRN(onPress);
+    }), 
+  [onPress]);
+
+  const composed = Gesture.Simultaneous(pan, tap);
+
   const rowStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: translateX.get() }],
   }));
@@ -89,13 +98,13 @@ export const AllergenSwipeRow: React.FC<AllergenSwipeRowProps> = ({ id, name, on
         <Feather name="trash-2" color="#FFFFFF" size={18} />
         <Text style={styles.deleteRevealText}>Hapus</Text>
       </View>
-      <GestureDetector gesture={pan}>
+      <GestureDetector gesture={composed}>
         <Animated.View
           onLayout={(event: LayoutChangeEvent) => rowWidth.set(event.nativeEvent.layout.width)}
           style={[styles.savedAllergenRow, rowStyle]}
         >
           <Text style={styles.savedAllergenText}>{name}</Text>
-          <Feather name="chevron-left" size={18} color={colors.textMuted} />
+          <Feather name="info" size={18} color={colors.textMuted} />
         </Animated.View>
       </GestureDetector>
     </View>

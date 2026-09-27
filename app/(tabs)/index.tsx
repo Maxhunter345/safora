@@ -19,7 +19,7 @@ export default function ScannerTabScreen() {
   const [sourceType, setSourceType] = useState<'CAMERA_OCR' | 'MANUAL_INPUT'>('CAMERA_OCR');
 
   // Run the matching engine.
-  const analysisResult = useAllergenMatch(currentExtractedText, activeAllergens);
+  const analysisResult = useAllergenMatch(currentExtractedText, activeAllergens, activeProfile?.customAllergens || []);
 
   const handleScanComplete = (text: string, source: 'CAMERA_OCR' | 'MANUAL_INPUT') => {
     setCurrentExtractedText(text);

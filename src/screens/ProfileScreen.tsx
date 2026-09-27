@@ -39,6 +39,8 @@ export const ProfileScreen: React.FC = () => {
     toggleAllergen,
     removeAllergen,
     addAllergen,
+    addCustomAllergen,
+    removeCustomAllergen,
     addSubProfile,
     updateAccount,
     updateSubProfile,
@@ -46,12 +48,13 @@ export const ProfileScreen: React.FC = () => {
   const { user, isGuest, logout } = useAuth();
 
   const [customAllergen, setCustomAllergen] = useState('');
+  const [isFetchingCustom, setIsFetchingCustom] = useState(false);
   const [editorModalVisible, setEditorModalVisible] = useState(false);
   const [editorMode, setEditorMode] = useState<'account' | 'profile'>('account');
   const [profileDraft, setProfileDraft] = useState<SubProfile | null>(null);
   const [selectedInfoAllergen, setSelectedInfoAllergen] = useState<AllergenDefinition | null>(null);
 
-  const handleAddCustom = () => {
+  const handleAddCustom = async () => {
     const trimmed = customAllergen.trim();
     if (!trimmed) return;
     if (!activeProfile) {
@@ -65,8 +68,26 @@ export const ProfileScreen: React.FC = () => {
       );
       return;
     }
-    addAllergen(trimmed);
-    setCustomAllergen('');
+
+    try {
+      setIsFetchingCustom(true);
+      const { fetchCustomAllergenDerivatives } = require('../services/openFoodFactsService');
+      const derivatives = await fetchCustomAllergenDerivatives(trimmed);
+      
+      const newCustomAllergen = {
+        id: `custom_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+        name: trimmed,
+        derivatives: [trimmed.toLowerCase(), ...derivatives]
+      };
+      
+      addCustomAllergen(newCustomAllergen);
+      setCustomAllergen('');
+    } catch (error) {
+      console.error(error);
+      Alert.alert('Gagal', 'Gagal memuat data dari Open Food Facts');
+    } finally {
+      setIsFetchingCustom(false);
+    }
   };
 
   const handleToggleCatalogAllergen = (allergenId: string) => {
@@ -190,13 +211,16 @@ export const ProfileScreen: React.FC = () => {
               onChangeText={setCustomAllergen}
               onSubmitEditing={handleAddCustom}
               returnKeyType="done"
+              editable={!isFetchingCustom}
             />
             <TouchableOpacity
-              style={[styles.addButton, !customAllergen.trim() && styles.addButtonDisabled]}
+              style={[styles.addButton, (!customAllergen.trim() || isFetchingCustom) && styles.addButtonDisabled]}
               onPress={handleAddCustom}
-              disabled={!customAllergen.trim()}
+              disabled={!customAllergen.trim() || isFetchingCustom}
             >
-              <Text style={styles.addButtonText}>Add</Text>
+              <Text style={styles.addButtonText}>
+                {isFetchingCustom ? '...' : 'Add'}
+              </Text>
             </TouchableOpacity>
           </View>
 
@@ -216,12 +240,13 @@ export const ProfileScreen: React.FC = () => {
                   <Text style={styles.createFirstProfileBtnText}>+ Buat Profil Baru</Text>
                 </TouchableOpacity>
               </View>
-            ) : activeAllergens.length === 0 ? (
+            ) : (activeAllergens.length === 0 && (!activeProfile.customAllergens || activeProfile.customAllergens.length === 0)) ? (
               <View style={styles.emptyCard}>
                 <Text style={styles.emptyText}>Belum ada alergen yang ditambahkan ke profil ini.</Text>
               </View>
             ) : (
               <View style={styles.savedList}>
+                {/* Standard Allergens */}
                 {activeAllergens.map((allergenId) => {
                   const def = getAllergenById(allergenId);
                   const name = def?.name || allergenId.charAt(0).toUpperCase() + allergenId.slice(1);
@@ -231,9 +256,27 @@ export const ProfileScreen: React.FC = () => {
                       id={allergenId}
                       name={name}
                       onDelete={removeAllergen}
+                      onPress={() => def && setSelectedInfoAllergen(def)}
                     />
                   );
                 })}
+                {/* Custom Allergens */}
+                {activeProfile.customAllergens?.map((ca) => (
+                  <AllergenSwipeRow
+                    key={ca.id}
+                    id={ca.id}
+                    name={`${ca.name} (Custom)`}
+                    onDelete={removeCustomAllergen}
+                    onPress={() => setSelectedInfoAllergen({
+                      id: ca.id,
+                      name: `${ca.name} (Custom)`,
+                      icon: '⚠️',
+                      category: 'Custom API',
+                      derivatives: ca.derivatives,
+                      description: 'Alergen kustom ini didapatkan dari Open Food Facts API. Sistem akan mendeteksi seluruh variasi dan turunannya pada teks komposisi makanan.'
+                    })}
+                  />
+                ))}
               </View>
             )}
           </View>

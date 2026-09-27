@@ -2,12 +2,19 @@
  * User and sub-profile types.
  */
 
+export interface CustomAllergen {
+  id: string;
+  name: string;
+  derivatives: string[];
+}
+
 export interface SubProfile {
   id: string;
   name: string;
   avatar: string;
   relationship: 'Self' | 'Child' | 'Partner' | 'Friend' | 'Other';
-  allergens: string[]; // List of allergen IDs (e.g. ['peanut', 'gluten', 'dairy'])
+  allergens: string[]; // List of standard allergen IDs
+  customAllergens?: CustomAllergen[]; // User-defined custom allergens
   notes?: string;
   createdAt: number;
 }

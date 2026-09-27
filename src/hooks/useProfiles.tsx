@@ -26,6 +26,8 @@ type ProfileContextValue = {
   toggleAllergen: (allergenId: string) => void;
   removeAllergen: (allergenId: string) => void;
   addAllergen: (allergenId: string) => void;
+  addCustomAllergen: (allergen: import('../types/profile').CustomAllergen) => void;
+  removeCustomAllergen: (id: string) => void;
   addSubProfile: (name: string, relationship: SubProfile['relationship'], initialAllergens?: string[]) => void;
   updateSubProfile: (id: string, name: string, relationship: SubProfile['relationship']) => void;
   deleteSubProfile: (id: string) => void;
@@ -171,6 +173,30 @@ export function ProfileProvider({ children }: PropsWithChildren) {
     );
   }, [activeProfileId]);
 
+  const addCustomAllergen = useCallback((newCustomAllergen: import('../types/profile').CustomAllergen) => {
+    setSubProfiles((profiles) =>
+      profiles.map((profile) => {
+        if (profile.id !== activeProfileId) return profile;
+        return {
+          ...profile,
+          customAllergens: [...(profile.customAllergens || []), newCustomAllergen],
+        };
+      })
+    );
+  }, [activeProfileId]);
+
+  const removeCustomAllergen = useCallback((id: string) => {
+    setSubProfiles((profiles) =>
+      profiles.map((profile) => {
+        if (profile.id !== activeProfileId) return profile;
+        return {
+          ...profile,
+          customAllergens: (profile.customAllergens || []).filter((ca) => ca.id !== id),
+        };
+      })
+    );
+  }, [activeProfileId]);
+
   const addSubProfile = useCallback((name: string, relationship: SubProfile['relationship'], initialAllergens: string[] = []) => {
     const profile: SubProfile = {
       id: `sub-${Date.now()}`,
@@ -222,11 +248,13 @@ export function ProfileProvider({ children }: PropsWithChildren) {
     toggleAllergen,
     removeAllergen,
     addAllergen,
+    addCustomAllergen,
+    removeCustomAllergen,
     addSubProfile,
     updateSubProfile,
     deleteSubProfile,
     updateAccount,
-  }), [account, activeAllergens, activeProfile, activeProfileId, addAllergen, addSubProfile, deleteSubProfile, removeAllergen, subProfiles, switchProfile, toggleAllergen, updateAccount, updateSubProfile]);
+  }), [account, activeAllergens, activeProfile, activeProfileId, addAllergen, addCustomAllergen, removeCustomAllergen, addSubProfile, deleteSubProfile, removeAllergen, subProfiles, switchProfile, toggleAllergen, updateAccount, updateSubProfile]);
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
 }

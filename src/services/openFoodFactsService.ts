@@ -61,3 +61,52 @@ export function matchOpenFoodFactsTaxonomy(
     return normalizedUser.some((userAllergen) => cleanTag.includes(userAllergen));
   });
 }
+
+/**
+ * Fetches ingredients synonyms/derivatives from Open Food Facts Suggest API
+ * to be used as derivatives for a custom allergen.
+ */
+import { translateDynamicText } from './translationService';
+
+export async function fetchCustomAllergenDerivatives(term: string): Promise<string[]> {
+  try {
+    // 1. Translate term to English and Indonesian to ensure bilingual coverage
+    const [enTranslation, idTranslation] = await Promise.all([
+      translateDynamicText(term, 'en'),
+      translateDynamicText(term, 'id')
+    ]);
+
+    // Unique search terms
+    const searchTerms = Array.from(new Set([term, enTranslation, idTranslation]))
+      .map(t => t.trim())
+      .filter(t => t.length > 0);
+
+    let combined: string[] = [];
+
+    // 2. Execute OFF API queries for all search terms across both domains
+    const promises = searchTerms.flatMap(t => {
+      const encoded = encodeURIComponent(t);
+      return [
+        axios.get<string[]>(`https://world.openfoodfacts.org/cgi/suggest.pl?tagtype=ingredients&term=${encoded}`),
+        axios.get<string[]>(`https://id.openfoodfacts.org/cgi/suggest.pl?tagtype=ingredients&term=${encoded}`)
+      ];
+    });
+
+    const results = await Promise.allSettled(promises);
+
+    for (const res of results) {
+      if (res.status === 'fulfilled' && Array.isArray(res.value.data)) {
+        combined = [...combined, ...res.value.data];
+      }
+    }
+    
+    // Return unique, lowercased derivatives, filtering out very short strings
+    const uniqueDerivatives = Array.from(new Set(combined.map(d => d.toLowerCase().trim())));
+    return uniqueDerivatives.filter(d => d.length > 2);
+    
+  } catch (error) {
+    console.error('[OpenFoodFacts] Failed to fetch derivatives for custom allergen:', error);
+    return [];
+  }
+}
+
