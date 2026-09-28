@@ -11,12 +11,11 @@ import { CustomAllergen } from '../types/profile';
 
 // Evaluates extracted ingredient text against a list of user allergens.
 
-export function useAllergenMatch(
+export function analyzeAllergens(
   extractedText: string,
   userAllergenIds: string[],
   customAllergens: CustomAllergen[] = []
 ): AllergenAnalysisResult {
-  return useMemo(() => {
     const startTime = Date.now();
 
     if (!extractedText || !extractedText.trim() || (userAllergenIds.length === 0 && customAllergens.length === 0)) {
@@ -149,5 +148,15 @@ export function useAllergenMatch(
       timestamp: Date.now(),
       sourceType: 'CAMERA_OCR',
     };
-  }, [extractedText, userAllergenIds]);
+}
+
+export function useAllergenMatch(
+  extractedText: string,
+  userAllergenIds: string[],
+  customAllergens: CustomAllergen[] = []
+): AllergenAnalysisResult {
+  return useMemo(
+    () => analyzeAllergens(extractedText, userAllergenIds, customAllergens),
+    [extractedText, userAllergenIds, customAllergens]
+  );
 }

@@ -5,44 +5,36 @@ import { ScannerScreen } from '@/src/screens/ScannerScreen';
 import { DashboardScreen } from '@/src/screens/DashboardScreen';
 import { ResultScreen } from '@/src/screens/ResultScreen';
 import { useProfiles } from '@/src/hooks/useProfiles';
-import { useAllergenMatch } from '@/src/hooks/useAllergenMatch';
+import { analyzeAllergens } from '@/src/hooks/useAllergenMatch';
 import { useScanHistory } from '@/src/hooks/useScanHistory';
+import { AllergenAnalysisResult } from '@/src/types/allergen';
 
 export default function ScannerTabScreen() {
   const router = useRouter();
   const { account, activeProfile, activeAllergens } = useProfiles();
   const { addRecord, history } = useScanHistory();
 
-  const [currentExtractedText, setCurrentExtractedText] = useState<string>('');
+  const [currentResult, setCurrentResult] = useState<AllergenAnalysisResult | null>(null);
   const [isResultOpen, setIsResultOpen] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
-  const [sourceType, setSourceType] = useState<'CAMERA_OCR' | 'MANUAL_INPUT'>('CAMERA_OCR');
-
-  // Run the matching engine.
-  const analysisResult = useAllergenMatch(currentExtractedText, activeAllergens, activeProfile?.customAllergens || []);
 
   const handleScanComplete = (text: string, source: 'CAMERA_OCR' | 'MANUAL_INPUT') => {
-    setCurrentExtractedText(text);
-    setSourceType(source);
+    const result: AllergenAnalysisResult = {
+      ...analyzeAllergens(text, activeAllergens, activeProfile?.customAllergens ?? []),
+      sourceType: source,
+    };
+    setCurrentResult(result);
     setIsScannerOpen(false);
     setIsResultOpen(true);
 
-    // Automatically record the scan in history.
-    // Deferred slightly so analysisResult is computed
-    setTimeout(() => {
-      addRecord({
-        id: `scan-${Date.now()}`,
-        profileId: activeProfile?.id || 'default-profile',
-        profileName: activeProfile?.name || (account.name || 'Guest'),
-        productName: text.slice(0, 32).replace(/^ingredients:?/i, '').trim() || 'Scanned Label',
-        timestamp: Date.now(),
-        result: {
-          ...analysisResult,
-          rawText: text,
-          sourceType: source,
-        },
-      });
-    }, 100);
+    void addRecord({
+      id: `scan-${Date.now()}`,
+      profileId: activeProfile?.id || 'default-profile',
+      profileName: activeProfile?.name || (account.name || 'Guest'),
+      productName: text.slice(0, 32).replace(/^ingredients?:?/i, '').trim() || 'Scanned Label',
+      timestamp: Date.now(),
+      result,
+    });
   };
 
   return (
@@ -65,23 +57,23 @@ export default function ScannerTabScreen() {
       </Modal>
 
       <Modal
-        visible={isResultOpen}
+        visible={isResultOpen && currentResult !== null}
         animationType="slide"
         presentationStyle="fullScreen"
         onRequestClose={() => setIsResultOpen(false)}
       >
-        <ResultScreen
-          result={{ ...analysisResult, sourceType }}
-          profileName={activeProfile?.name || (account.name || 'Guest')}
-          onGoBack={() => setIsResultOpen(false)}
-        />
+        {currentResult && (
+          <ResultScreen
+            result={currentResult}
+            profileName={activeProfile?.name || (account.name || 'Guest')}
+            onGoBack={() => setIsResultOpen(false)}
+          />
+        )}
       </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
 });

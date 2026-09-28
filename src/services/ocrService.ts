@@ -1,19 +1,20 @@
 // OCR service for text extraction from food packaging labels.
-
+import TextRecognition from '@react-native-ml-kit/text-recognition';
+import { NativeModules, Platform } from 'react-native';
+import { extractIngredientText } from './ingredientText';
 
 export interface OCRTextResult {
   rawText: string;
+  fullText: string;
+  hasIngredientHeading: boolean;
   blocks: {
     text: string;
     boundingBox?: { x: number; y: number; width: number; height: number };
   }[];
-  confidence?: number;
   processingTimeMs: number;
 }
 
-/**
- * Pre-built OCR ingredient label simulation presets for development and testing.
- */
+/** Sample labels remain available only for the manual-input development presets. */
 export const OCR_TEST_PRESETS = [
   {
     id: 'preset-peanut-cookies',
@@ -37,48 +38,36 @@ export const OCR_TEST_PRESETS = [
   },
 ];
 
-// Processes an image from camera capture or gallery.
-
+/** Run Google ML Kit Text Recognition on the captured photo, entirely on device. */
 export async function recognizeTextFromImage(imageUri: string): Promise<OCRTextResult> {
-  const startTime = Date.now();
-
-  /*
-  // REAL NATIVE ML KIT IMPLEMENTATION:
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const TextRecognition = require('@react-native-ml-kit/text-recognition').default;
-    const result = await TextRecognition.recognize(imageUri);
-    return {
-      rawText: result.text,
-      blocks: result.blocks.map((b: any) => ({
-        text: b.text,
-        boundingBox: b.frame,
-      })),
-      processingTimeMs: Date.now() - startTime,
-    };
-  } catch (error) {
-    console.warn('[OCRService] Native ML Kit not active, falling back to simulated OCR', error);
+  if (!imageUri || Platform.OS === 'web') {
+    throw new Error('OCR kamera hanya tersedia pada aplikasi Android atau iOS.');
   }
-  */
 
-  // PREVIEW / SIMULATOR FALLBACK:
-  await new Promise((resolve) => setTimeout(resolve, 450));
-  const fallback = OCR_TEST_PRESETS[0];
+  if (!NativeModules.TextRecognition) {
+    throw new Error('ML_KIT_NATIVE_MODULE_MISSING');
+  }
+
+  const startedAt = Date.now();
+  const recognized = await TextRecognition.recognize(imageUri);
+  const fullText = recognized.text.trim();
+  const extraction = extractIngredientText(fullText);
 
   return {
-    rawText: fallback.text,
-    blocks: [{ text: fallback.text }],
-    processingTimeMs: Date.now() - startTime,
+    rawText: extraction.text,
+    fullText,
+    hasIngredientHeading: extraction.hasHeading,
+    blocks: recognized.blocks.map((block) => ({
+      text: block.text,
+      boundingBox: block.frame
+        ? { x: block.frame.left, y: block.frame.top, width: block.frame.width, height: block.frame.height }
+        : undefined,
+    })),
+    processingTimeMs: Date.now() - startedAt,
   };
 }
 
-/**
- * Clean and normalize raw extracted OCR text (strips excessive newlines,
- * fixes common OCR misrecognitions like '0' for 'O').
- */
+/** Normalize whitespace without changing ingredient names or chemical notation. */
 export function cleanOCRText(text: string): string {
-  return text
-    .replace(/[\r\n]+/g, ' ')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
+  return text.replace(/[\r\n]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
 }

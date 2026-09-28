@@ -1,7 +1,10 @@
-import React, { PropsWithChildren, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { PropsWithChildren, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore';
 
-import { SubProfile } from '../types/profile';
+import { db } from '../services/firebase';
+import { updateUserDocument } from '../services/userProfileService';
+import { CustomAllergen, SubProfile } from '../types/profile';
 import { useAuth } from './useAuth';
 
 const STORAGE_KEYS = {
@@ -22,11 +25,12 @@ type ProfileContextValue = {
   activeProfile: SubProfile | null;
   activeAllergens: string[];
   activeProfileId: string;
+  syncError: string | null;
   switchProfile: (id: string) => void;
   toggleAllergen: (allergenId: string) => void;
   removeAllergen: (allergenId: string) => void;
   addAllergen: (allergenId: string) => void;
-  addCustomAllergen: (allergen: import('../types/profile').CustomAllergen) => void;
+  addCustomAllergen: (allergen: CustomAllergen) => void;
   removeCustomAllergen: (id: string) => void;
   addSubProfile: (name: string, relationship: SubProfile['relationship'], initialAllergens?: string[]) => void;
   updateSubProfile: (id: string, name: string, relationship: SubProfile['relationship']) => void;
@@ -34,233 +38,297 @@ type ProfileContextValue = {
   updateAccount: (details: AccountDetails) => void;
 };
 
-const INITIAL_ACCOUNT: AccountDetails = {
-  name: '',
-  email: '',
-  password: '',
-};
-
+const INITIAL_ACCOUNT: AccountDetails = { name: '', email: '', password: '' };
 const ProfileContext = React.createContext<ProfileContextValue | null>(null);
 
 export function ProfileProvider({ children }: PropsWithChildren) {
   const { user, isGuest } = useAuth();
+  const uid = !isGuest && user ? user.id : null;
   const [account, setAccount] = useState<AccountDetails>(INITIAL_ACCOUNT);
   const [subProfiles, setSubProfiles] = useState<SubProfile[]>([]);
-  const [activeProfileId, setActiveProfileId] = useState<string>('');
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [activeProfileId, setActiveProfileId] = useState('');
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const profilesRef = useRef<SubProfile[]>([]);
+  const activeIdRef = useRef('');
+  const migrationAttemptedRef = useRef<string | null>(null);
 
-  // Load from local storage (AsyncStorage) on initial mount
-  useEffect(() => {
-    async function loadPersistedData() {
-      try {
-        const storedProfiles = await AsyncStorage.getItem(STORAGE_KEYS.SUB_PROFILES);
-        if (storedProfiles) {
-          const parsed = JSON.parse(storedProfiles);
-          // Check for legacy mock data (e.g. initial template data 'Murni (Self)')
-          const isLegacyMock =
-            Array.isArray(parsed) &&
-            parsed.some((p: SubProfile) => p.id === 'sub-self' && typeof p.name === 'string' && p.name.includes('Murni'));
-
-          if (isLegacyMock) {
-            await AsyncStorage.removeItem(STORAGE_KEYS.SUB_PROFILES);
-            await AsyncStorage.removeItem(STORAGE_KEYS.ACTIVE_PROFILE_ID);
-            setSubProfiles([]);
-            setActiveProfileId('');
-          } else if (Array.isArray(parsed)) {
-            setSubProfiles(parsed);
-          }
-        }
-
-        const storedActiveId = await AsyncStorage.getItem(STORAGE_KEYS.ACTIVE_PROFILE_ID);
-        if (storedActiveId) {
-          setActiveProfileId(storedActiveId);
-        }
-
-        const storedAccount = await AsyncStorage.getItem(STORAGE_KEYS.ACCOUNT);
-        if (storedAccount) {
-          const parsedAccount = JSON.parse(storedAccount);
-          const isLegacyAccount = parsedAccount?.name === 'Murni';
-          if (isLegacyAccount) {
-            await AsyncStorage.removeItem(STORAGE_KEYS.ACCOUNT);
-          } else {
-            setAccount(parsedAccount);
-          }
-        }
-      } catch (e) {
-        console.warn('Failed to load profiles from local storage', e);
-      } finally {
-        setIsLoaded(true);
-      }
-    }
-    loadPersistedData();
+  const replaceProfiles = useCallback((profiles: SubProfile[]) => {
+    profilesRef.current = profiles;
+    setSubProfiles(profiles);
   }, []);
 
-  // Sync auth details when logging in
+  const replaceActiveId = useCallback((id: string) => {
+    activeIdRef.current = id;
+    setActiveProfileId(id);
+  }, []);
+
   useEffect(() => {
-    if (user?.email && !account.email) {
-      setAccount((prev) => ({
-        ...prev,
-        email: user.email || prev.email,
-      }));
+    let cancelled = false;
+    // Account changes must clear data from the previous identity before new snapshots arrive.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    replaceProfiles([]);
+    replaceActiveId('');
+    setAccount(INITIAL_ACCOUNT);
+    setLoadedFor(null);
+    setSyncError(null);
+
+    if (isGuest) {
+      async function loadGuest() {
+        try {
+          const [rawProfiles, rawActiveId, rawAccount] = await Promise.all([
+            AsyncStorage.getItem(STORAGE_KEYS.SUB_PROFILES),
+            AsyncStorage.getItem(STORAGE_KEYS.ACTIVE_PROFILE_ID),
+            AsyncStorage.getItem(STORAGE_KEYS.ACCOUNT),
+          ]);
+          if (cancelled) return;
+          const parsed = rawProfiles ? JSON.parse(rawProfiles) : [];
+          const legacyMock = Array.isArray(parsed) && parsed.some(
+            (p: SubProfile) => p.id === 'sub-self' && p.name?.includes('Murni')
+          );
+          replaceProfiles(Array.isArray(parsed) && !legacyMock ? parsed : []);
+          replaceActiveId(!legacyMock ? rawActiveId || '' : '');
+          const savedAccount = rawAccount ? JSON.parse(rawAccount) : null;
+          if (savedAccount && savedAccount.name !== 'Murni') setAccount(savedAccount);
+        } catch (error) {
+          console.warn('Failed to load guest profiles', error);
+        } finally {
+          if (!cancelled) setLoadedFor('guest');
+        }
+      }
+      loadGuest();
+      return () => { cancelled = true; };
     }
-  }, [user, account.email]);
 
-  // Persist subProfiles (food allergen lists) to local storage whenever modified
+    if (!uid) return () => { cancelled = true; };
+
+    setAccount({ name: user?.displayName || '', email: user?.email || '', password: '' });
+    const unsubscribeProfiles = onSnapshot(
+      collection(db, 'users', uid, 'subProfiles'),
+      (snapshot) => {
+        if (cancelled) return;
+        const cloudProfiles = snapshot.docs.map((item) => item.data() as SubProfile);
+        replaceProfiles(cloudProfiles);
+        setLoadedFor(uid);
+        if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) setSyncError(null);
+
+        // Import local profiles from the previous app version only when they belong
+        // to this email and the cloud still contains just the empty starter profile.
+        if (snapshot.metadata.fromCache || migrationAttemptedRef.current === uid) return;
+        migrationAttemptedRef.current = uid;
+        const starterOnly = (
+          cloudProfiles.length === 1 &&
+          cloudProfiles[0].id === 'sub-self' &&
+          cloudProfiles[0].allergens.length === 0 &&
+          !cloudProfiles[0].customAllergens?.length
+        );
+        const migrationKey = '@safora_profiles_migrated_' + uid;
+        if (!starterOnly) {
+          AsyncStorage.setItem(migrationKey, '1').catch(console.warn);
+          return;
+        }
+        Promise.all([
+          AsyncStorage.getItem(migrationKey),
+          AsyncStorage.getItem(STORAGE_KEYS.SUB_PROFILES),
+          AsyncStorage.getItem(STORAGE_KEYS.ACCOUNT),
+          AsyncStorage.getItem(STORAGE_KEYS.ACTIVE_PROFILE_ID),
+        ]).then(async ([migrated, rawProfiles, rawAccount, rawActiveId]) => {
+          if (cancelled || migrated || !rawProfiles || !rawAccount) return;
+          const localAccount = JSON.parse(rawAccount) as AccountDetails;
+          const localProfiles = JSON.parse(rawProfiles) as SubProfile[];
+          if (localAccount.email?.toLowerCase() !== user?.email?.toLowerCase() ||
+              !Array.isArray(localProfiles) || localProfiles.length === 0) return;
+          await Promise.all(localProfiles.map((profile) =>
+            setDoc(doc(db, 'users', uid, 'subProfiles', profile.id), profile)
+          ));
+          if (rawActiveId && localProfiles.some((profile) => profile.id === rawActiveId)) {
+            await updateUserDocument(uid, { activeSubProfileId: rawActiveId });
+          }
+          await AsyncStorage.setItem(migrationKey, '1');
+        }).catch((error) => {
+          console.warn('Failed to import local profiles', error);
+          setSyncError('Profil lama belum berhasil dipindahkan ke Firestore.');
+        });
+      },
+      (error) => {
+        console.warn('Failed to sync profiles from Firestore', error);
+        setSyncError('Profil tidak dapat dimuat dari Firestore. Periksa koneksi atau izin akun.');
+      }
+    );
+    const unsubscribeUser = onSnapshot(
+      doc(db, 'users', uid),
+      (snapshot) => {
+        if (cancelled || !snapshot.exists()) return;
+        const data = snapshot.data();
+        replaceActiveId(data.activeSubProfileId || '');
+        setAccount({
+          name: data.displayName || user?.displayName || '',
+          email: data.email || user?.email || '',
+          password: '',
+        });
+      },
+      (error) => {
+        console.warn('Failed to sync active profile from Firestore', error);
+        setSyncError('Profil aktif tidak dapat dimuat dari Firestore.');
+      }
+    );
+    return () => {
+      cancelled = true;
+      unsubscribeProfiles();
+      unsubscribeUser();
+    };
+  }, [uid, isGuest, user?.email, user?.displayName, replaceProfiles, replaceActiveId]);
+
   useEffect(() => {
-    if (!isLoaded) return;
+    if (!isGuest || loadedFor !== 'guest') return;
     AsyncStorage.setItem(STORAGE_KEYS.SUB_PROFILES, JSON.stringify(subProfiles)).catch(console.warn);
-  }, [subProfiles, isLoaded]);
+  }, [subProfiles, isGuest, loadedFor]);
 
-  // Persist activeProfileId to local storage
   useEffect(() => {
-    if (!isLoaded) return;
+    if (!isGuest || loadedFor !== 'guest') return;
     AsyncStorage.setItem(STORAGE_KEYS.ACTIVE_PROFILE_ID, activeProfileId).catch(console.warn);
-  }, [activeProfileId, isLoaded]);
+  }, [activeProfileId, isGuest, loadedFor]);
 
-  // Persist account to local storage
   useEffect(() => {
-    if (!isLoaded) return;
+    if (!isGuest || loadedFor !== 'guest') return;
     AsyncStorage.setItem(STORAGE_KEYS.ACCOUNT, JSON.stringify(account)).catch(console.warn);
-  }, [account, isLoaded]);
+  }, [account, isGuest, loadedFor]);
+
+  const saveProfile = useCallback((profile: SubProfile) => {
+    if (!uid) return;
+    setDoc(doc(db, 'users', uid, 'subProfiles', profile.id), profile)
+      .then(() => setSyncError(null))
+      .catch((error) => {
+        console.warn('Failed to save profile to Firestore', error);
+        setSyncError('Perubahan profil belum tersimpan di Firestore. Periksa koneksi atau izin akun.');
+      });
+  }, [uid]);
+
+  const editProfile = useCallback((id: string, edit: (profile: SubProfile) => SubProfile) => {
+    const current = profilesRef.current;
+    const previous = current.find((profile) => profile.id === id);
+    if (!previous) return;
+    const nextProfile = edit(previous);
+    replaceProfiles(current.map((profile) => profile.id === id ? nextProfile : profile));
+    saveProfile(nextProfile);
+  }, [replaceProfiles, saveProfile]);
 
   const activeProfile = useMemo(
     () => subProfiles.find((profile) => profile.id === activeProfileId) ?? subProfiles[0] ?? null,
     [activeProfileId, subProfiles]
   );
-
   const activeAllergens = useMemo(() => activeProfile?.allergens ?? [], [activeProfile]);
 
   const switchProfile = useCallback((id: string) => {
-    setActiveProfileId(id);
-  }, []);
+    replaceActiveId(id);
+    if (uid) updateUserDocument(uid, { activeSubProfileId: id })
+      .catch((error) => console.warn('Failed to save active profile', error));
+  }, [replaceActiveId, uid]);
 
   const toggleAllergen = useCallback((allergenId: string) => {
-    setSubProfiles((profiles) =>
-      profiles.map((profile) => {
-        if (profile.id !== activeProfileId) return profile;
-        const hasAllergen = profile.allergens.some((item) => item.toLowerCase() === allergenId.toLowerCase());
-        return {
-          ...profile,
-          allergens: hasAllergen
-            ? profile.allergens.filter((item) => item.toLowerCase() !== allergenId.toLowerCase())
-            : [...profile.allergens, allergenId],
-        };
-      })
-    );
-  }, [activeProfileId]);
+    editProfile(activeIdRef.current, (profile) => {
+      const hasAllergen = profile.allergens.some((item) => item.toLowerCase() === allergenId.toLowerCase());
+      return {
+        ...profile,
+        allergens: hasAllergen
+          ? profile.allergens.filter((item) => item.toLowerCase() !== allergenId.toLowerCase())
+          : [...profile.allergens, allergenId],
+      };
+    });
+  }, [editProfile]);
 
   const removeAllergen = useCallback((allergenId: string) => {
-    setSubProfiles((profiles) =>
-      profiles.map((profile) =>
-        profile.id === activeProfileId
-          ? { ...profile, allergens: profile.allergens.filter((item) => item.toLowerCase() !== allergenId.toLowerCase()) }
-          : profile
-      )
-    );
-  }, [activeProfileId]);
+    editProfile(activeIdRef.current, (profile) => ({
+      ...profile,
+      allergens: profile.allergens.filter((item) => item.toLowerCase() !== allergenId.toLowerCase()),
+    }));
+  }, [editProfile]);
 
   const addAllergen = useCallback((allergenId: string) => {
     const normalized = allergenId.trim().toLowerCase();
     if (!normalized) return;
+    editProfile(activeIdRef.current, (profile) => profile.allergens.some(
+      (item) => item.toLowerCase() === normalized
+    ) ? profile : { ...profile, allergens: [...profile.allergens, normalized] });
+  }, [editProfile]);
 
-    setSubProfiles((profiles) =>
-      profiles.map((profile) => {
-        if (profile.id !== activeProfileId || profile.allergens.some((item) => item.toLowerCase() === normalized)) {
-          return profile;
-        }
-        return { ...profile, allergens: [...profile.allergens, normalized] };
-      })
-    );
-  }, [activeProfileId]);
-
-  const addCustomAllergen = useCallback((newCustomAllergen: import('../types/profile').CustomAllergen) => {
-    setSubProfiles((profiles) =>
-      profiles.map((profile) => {
-        if (profile.id !== activeProfileId) return profile;
-        return {
-          ...profile,
-          customAllergens: [...(profile.customAllergens || []), newCustomAllergen],
-        };
-      })
-    );
-  }, [activeProfileId]);
+  const addCustomAllergen = useCallback((allergen: CustomAllergen) => {
+    editProfile(activeIdRef.current, (profile) => ({
+      ...profile,
+      customAllergens: [...(profile.customAllergens || []), allergen],
+    }));
+  }, [editProfile]);
 
   const removeCustomAllergen = useCallback((id: string) => {
-    setSubProfiles((profiles) =>
-      profiles.map((profile) => {
-        if (profile.id !== activeProfileId) return profile;
-        return {
-          ...profile,
-          customAllergens: (profile.customAllergens || []).filter((ca) => ca.id !== id),
-        };
-      })
-    );
-  }, [activeProfileId]);
+    editProfile(activeIdRef.current, (profile) => ({
+      ...profile,
+      customAllergens: (profile.customAllergens || []).filter((item) => item.id !== id),
+    }));
+  }, [editProfile]);
 
   const addSubProfile = useCallback((name: string, relationship: SubProfile['relationship'], initialAllergens: string[] = []) => {
     const profile: SubProfile = {
-      id: `sub-${Date.now()}`,
+      id: `sub-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       name: name.trim(),
       avatar: 'user',
       relationship,
       allergens: initialAllergens,
       createdAt: Date.now(),
     };
-    setSubProfiles((profiles) => [...profiles, profile]);
-    setActiveProfileId(profile.id);
-  }, []);
+    replaceProfiles([...profilesRef.current, profile]);
+    replaceActiveId(profile.id);
+    saveProfile(profile);
+    if (uid) updateUserDocument(uid, { activeSubProfileId: profile.id })
+      .catch((error) => console.warn('Failed to save active profile', error));
+  }, [replaceProfiles, replaceActiveId, saveProfile, uid]);
 
   const updateSubProfile = useCallback((id: string, name: string, relationship: SubProfile['relationship']) => {
-    setSubProfiles((profiles) =>
-      profiles.map((profile) =>
-        profile.id === id ? { ...profile, name: name.trim(), relationship } : profile
-      )
-    );
-  }, []);
+    editProfile(id, (profile) => ({ ...profile, name: name.trim(), relationship }));
+  }, [editProfile]);
 
   const deleteSubProfile = useCallback((id: string) => {
-    setSubProfiles((profiles) => {
-      const next = profiles.filter((profile) => profile.id !== id);
-      if (activeProfileId === id) {
-        setActiveProfileId(next[0]?.id || '');
-      }
-      return next;
-    });
-  }, [activeProfileId]);
+    const next = profilesRef.current.filter((profile) => profile.id !== id);
+    replaceProfiles(next);
+    if (activeIdRef.current === id) {
+      const nextId = next[0]?.id || '';
+      replaceActiveId(nextId);
+      if (uid) updateUserDocument(uid, { activeSubProfileId: nextId })
+        .catch((error) => console.warn('Failed to save active profile', error));
+    }
+    if (uid) deleteDoc(doc(db, 'users', uid, 'subProfiles', id))
+      .catch((error) => {
+        console.warn('Failed to delete profile from Firestore', error);
+        setSyncError('Penghapusan profil belum tersimpan di Firestore.');
+      });
+  }, [replaceProfiles, replaceActiveId, uid]);
 
   const updateAccount = useCallback((details: AccountDetails) => {
     const nextName = details.name.trim();
-    setAccount({ ...details, name: nextName });
-    setSubProfiles((profiles) =>
-      profiles.map((profile) =>
-        profile.relationship === 'Self' ? { ...profile, name: `${nextName} (Self)` } : profile
-      )
+    setAccount({ ...details, name: nextName, password: uid ? '' : details.password });
+    const next = profilesRef.current.map((profile) =>
+      profile.relationship === 'Self' ? { ...profile, name: `${nextName} (Self)` } : profile
     );
-  }, []);
+    replaceProfiles(next);
+    if (uid) {
+      updateUserDocument(uid, { displayName: nextName, email: details.email })
+        .catch((error) => console.warn('Failed to save account details', error));
+      next.filter((profile) => profile.relationship === 'Self').forEach(saveProfile);
+    }
+  }, [replaceProfiles, saveProfile, uid]);
 
   const value = useMemo<ProfileContextValue>(() => ({
-    account,
-    subProfiles,
-    activeProfile,
-    activeAllergens,
-    activeProfileId,
-    switchProfile,
-    toggleAllergen,
-    removeAllergen,
-    addAllergen,
-    addCustomAllergen,
-    removeCustomAllergen,
-    addSubProfile,
-    updateSubProfile,
-    deleteSubProfile,
-    updateAccount,
-  }), [account, activeAllergens, activeProfile, activeProfileId, addAllergen, addCustomAllergen, removeCustomAllergen, addSubProfile, deleteSubProfile, removeAllergen, subProfiles, switchProfile, toggleAllergen, updateAccount, updateSubProfile]);
+    account, subProfiles, activeProfile, activeAllergens, activeProfileId, syncError,
+    switchProfile, toggleAllergen, removeAllergen, addAllergen, addCustomAllergen,
+    removeCustomAllergen, addSubProfile, updateSubProfile, deleteSubProfile, updateAccount,
+  }), [account, subProfiles, activeProfile, activeAllergens, activeProfileId, syncError,
+    switchProfile, toggleAllergen, removeAllergen, addAllergen, addCustomAllergen,
+    removeCustomAllergen, addSubProfile, updateSubProfile, deleteSubProfile, updateAccount]);
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
 }
 
 export function useProfiles() {
-  const context = React.use(ProfileContext);
+  const context = React.useContext(ProfileContext);
   if (!context) throw new Error('useProfiles must be used within ProfileProvider');
   return context;
 }

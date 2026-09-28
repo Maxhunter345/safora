@@ -35,6 +35,7 @@ export const ProfileScreen: React.FC = () => {
     activeProfile,
     activeAllergens,
     activeProfileId,
+    syncError,
     switchProfile,
     toggleAllergen,
     removeAllergen,
@@ -174,6 +175,10 @@ export const ProfileScreen: React.FC = () => {
         />
 
         <View style={styles.divider} />
+
+        {syncError && (
+          <Text style={{ color: colors.danger, marginBottom: spacing.md }}>{syncError}</Text>
+        )}
 
         {/* 2. Sub-Profiles Family Selector */}
         <SubProfileSelector
