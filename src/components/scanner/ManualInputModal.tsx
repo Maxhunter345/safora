@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radii, shadows, spacing, typography } from '../../constants/theme';
 import { Button } from '../common/Button';
 import { OCR_TEST_PRESETS } from '../../services/ocrService';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export interface ManualInputModalProps {
   visible: boolean;
@@ -26,6 +27,7 @@ export const ManualInputModal: React.FC<ManualInputModalProps> = ({
   onClose,
   onSubmitText,
 }) => {
+  const { t } = useLanguage();
   const [inputText, setInputText] = useState('');
 
   const handleAnalyze = () => {
@@ -36,8 +38,11 @@ export const ManualInputModal: React.FC<ManualInputModalProps> = ({
   };
 
   const handleApplyPreset = (text: string) => {
-    setInputText(text);
+    setInputText(getPresetPreview(text));
   };
+
+  const getPresetPreview = (text: string) =>
+    text.replace(/^ingredients\b/i, `${t('result.ingredientsLabel')}`);
 
   return (
     <Modal
@@ -56,13 +61,13 @@ export const ManualInputModal: React.FC<ManualInputModalProps> = ({
             <TouchableOpacity onPress={onClose} style={styles.closeButton}>
               <Text style={styles.closeText}>✕</Text>
             </TouchableOpacity>
-            <Text style={styles.headerTitle}>Manual Ingredient Input</Text>
+            <Text style={styles.headerTitle}>{t('scanner.manualTitle')}</Text>
             <View style={{ width: 36 }} />
           </View>
 
           <ScrollView style={styles.scrollContent} keyboardShouldPersistTaps="handled">
             <Text style={styles.instruction}>
-              Type or paste the ingredients list below to test for allergens:
+              {t('scanner.manualInstruction')}
             </Text>
 
             {/* Multiline Input Area */}
@@ -78,7 +83,7 @@ export const ManualInputModal: React.FC<ManualInputModalProps> = ({
             />
 
             {/* Quick Test Presets */}
-            <Text style={styles.presetLabel}>⚡ QUICK TEST PRESETS:</Text>
+            <Text style={styles.presetLabel}>{t('scanner.quickPresets')}</Text>
             <View style={styles.presetsList}>
               {OCR_TEST_PRESETS.map((preset) => (
                 <TouchableOpacity
@@ -88,7 +93,7 @@ export const ManualInputModal: React.FC<ManualInputModalProps> = ({
                 >
                   <Text style={styles.presetTitle}>{preset.title}</Text>
                   <Text style={styles.presetSnippet} numberOfLines={2}>
-                    {preset.text}
+                    {getPresetPreview(preset.text)}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -98,7 +103,7 @@ export const ManualInputModal: React.FC<ManualInputModalProps> = ({
           {/* Action Footer */}
           <View style={styles.footer}>
             <Button
-              title="Analyze Ingredients"
+              title={t('scanner.analyzeIngredients')}
               onPress={handleAnalyze}
               disabled={!inputText.trim()}
               size="lg"
