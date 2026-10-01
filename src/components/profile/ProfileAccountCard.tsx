@@ -1,9 +1,10 @@
-import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import { Feather } from "@expo/vector-icons";
+import React from "react";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
-import { colors, radii, spacing, typography } from '../../constants/theme';
-import { AccountDetails } from '../../hooks/useProfiles';
+import { colors, radii, spacing, typography } from "../../constants/theme";
+import { AccountDetails } from "../../hooks/useProfiles";
+import { useLanguage } from "../../i18n/LanguageContext";
 
 export interface ProfileAccountCardProps {
   account: AccountDetails;
@@ -20,6 +21,7 @@ export const ProfileAccountCard: React.FC<ProfileAccountCardProps> = ({
   onEditPress,
   onLogoutPress,
 }) => {
+  const { t } = useLanguage();
   return (
     <View style={styles.card}>
       <View style={styles.avatarWrap}>
@@ -28,24 +30,30 @@ export const ProfileAccountCard: React.FC<ProfileAccountCardProps> = ({
 
       <View style={styles.infoWrap}>
         <Text style={styles.name} numberOfLines={1}>
-          {isGuest ? (account.name || 'Tamu (Guest)') : (account.name || userEmail?.split('@')[0] || 'User')}
+          {isGuest
+            ? account.name || t("common.guest")
+            : account.name || userEmail?.split("@")[0] || "User"}
         </Text>
         {!isGuest && (
           <Text style={styles.email} numberOfLines={1}>
-            {userEmail || account.email || 'Akun Terhubung'}
+            {userEmail || account.email || "Akun Terhubung"}
           </Text>
         )}
       </View>
 
       <View style={styles.actionsRow}>
-        <TouchableOpacity style={styles.editBtn} onPress={onEditPress} accessibilityLabel="Pengaturan">
+        <TouchableOpacity
+          style={styles.editBtn}
+          onPress={onEditPress}
+          accessibilityLabel={t("tab.settings")}
+        >
           <Feather name="settings" size={17} color="#64748B" />
         </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.logoutBtn}
           onPress={onLogoutPress}
-          accessibilityLabel="Log out"
+          accessibilityLabel={t("profile.logout")}
           hitSlop={8}
         >
           <Feather name="log-out" size={15} color={colors.danger} />
@@ -57,10 +65,10 @@ export const ProfileAccountCard: React.FC<ProfileAccountCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     padding: spacing.md,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.border,
@@ -69,11 +77,11 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: '#F1F5F9',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "#F1F5F9",
+    alignItems: "center",
+    justifyContent: "center",
     borderWidth: 1,
-    borderColor: '#D1D5DB',
+    borderColor: "#D1D5DB",
   },
   infoWrap: {
     flex: 1,
@@ -88,8 +96,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   actionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
   },
   editBtn: {
@@ -98,9 +106,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.sm,
     borderWidth: 1,
     borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F8FAFC',
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F8FAFC",
   },
   logoutBtn: {
     width: 34,
@@ -109,7 +117,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.dangerBorder,
     backgroundColor: colors.dangerLight,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

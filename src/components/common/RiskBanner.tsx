@@ -1,7 +1,14 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { colors, radii, shadows, spacing, typography } from '../../constants/theme';
-import { RiskLevel, MatchedAllergen } from '../../types/allergen';
+import React from "react";
+import { StyleSheet, Text, View } from "react-native";
+import {
+    colors,
+    radii,
+    shadows,
+    spacing,
+    typography,
+} from "../../constants/theme";
+import { useLanguage } from "../../i18n/LanguageContext";
+import { MatchedAllergen, RiskLevel } from "../../types/allergen";
 
 export interface RiskBannerProps {
   riskLevel: RiskLevel;
@@ -14,18 +21,19 @@ export const RiskBanner: React.FC<RiskBannerProps> = ({
   matchedAllergens = [],
   profileName,
 }) => {
-  const isDanger = riskLevel === 'DANGER';
-  const isWarning = riskLevel === 'WARNING';
-  const isSafe = riskLevel === 'SAFE';
+  const { t } = useLanguage();
+  const isDanger = riskLevel === "DANGER";
+  const isWarning = riskLevel === "WARNING";
+  const isSafe = riskLevel === "SAFE";
 
   const getBannerStyle = () => {
     if (isDanger) {
       return {
         bg: colors.dangerLight,
         border: colors.dangerBorder,
-        icon: '⛔',
-        title: 'DO NOT CONSUME',
-        subtitle: `Dangerous allergen detected for ${profileName || 'user'}!`,
+        icon: "⛔",
+        title: t("result.dangerTitle"),
+        subtitle: `${t("result.dangerSubtitle")} ${profileName || t("common.guest")}!`,
         accentColor: colors.danger,
       };
     }
@@ -33,18 +41,18 @@ export const RiskBanner: React.FC<RiskBannerProps> = ({
       return {
         bg: colors.warningLight,
         border: colors.warningBorder,
-        icon: '⚠️',
-        title: 'CAUTION ADVISED',
-        subtitle: 'Potential allergen traces or facility cross-contact detected.',
+        icon: "⚠️",
+        title: t("result.warningBannerTitle"),
+        subtitle: t("result.warningSubtitle"),
         accentColor: colors.warning,
       };
     }
     return {
       bg: colors.safeLight,
       border: colors.safeBorder,
-      icon: '✅',
-      title: 'SAFE TO CONSUME',
-      subtitle: `No matching allergens found for ${profileName || 'current profile'}.`,
+      icon: "✅",
+      title: t("result.safeBannerTitle"),
+      subtitle: `${t("result.safeBannerSubtitle")} ${profileName || t("common.guest")}.`,
       accentColor: colors.safe,
     };
   };
@@ -103,8 +111,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   icon: {
     fontSize: 32,
@@ -123,8 +131,8 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   matchedTagsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     marginTop: spacing.md,
     gap: 6,
   },
@@ -136,6 +144,6 @@ const styles = StyleSheet.create({
   allergenPillText: {
     color: colors.textInverse,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: "700",
   },
 });

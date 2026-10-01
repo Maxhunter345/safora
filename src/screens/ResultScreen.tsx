@@ -1,18 +1,24 @@
-import React from 'react';
+import React from "react";
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Share,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, radii, shadows, spacing, typography } from '../constants/theme';
-import { AllergenAnalysisResult } from '../types/allergen';
-import { RiskBanner } from '../components/common/RiskBanner';
-import { DangerHighlightText } from '../components/results/DangerHighlightText';
-import { Button } from '../components/common/Button';
+    ScrollView,
+    Share,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Button } from "../components/common/Button";
+import { RiskBanner } from "../components/common/RiskBanner";
+import { DangerHighlightText } from "../components/results/DangerHighlightText";
+import {
+    colors,
+    radii,
+    spacing,
+    typography
+} from "../constants/theme";
+import { useLanguage } from "../i18n/LanguageContext";
+import { AllergenAnalysisResult } from "../types/allergen";
 
 export interface ResultScreenProps {
   result: AllergenAnalysisResult;
@@ -27,13 +33,14 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
   onGoBack,
   onSaveToHistory,
 }) => {
-  const isDanger = result.overallRisk === 'DANGER';
+  const { t } = useLanguage();
+  const isDanger = result.overallRisk === "DANGER";
 
   const handleShare = () => {
     Share.share({
       title: `Allergen Report: ${result.overallRisk}`,
       message: `Allergen Scan Result for ${profileName}: ${result.overallRisk}\nDangerous items: ${
-        result.matchedAllergens.map((m) => m.matchedWord).join(', ') || 'None'
+        result.matchedAllergens.map((m) => m.matchedWord).join(", ") || "None"
       }\nText: ${result.rawText}`,
     });
   };
@@ -48,18 +55,21 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
           </TouchableOpacity>
 
           <View style={styles.navTitleContainer}>
-            <Text style={styles.navTitle}>Analysis Results</Text>
+            <Text style={styles.navTitle}>{t("result.analysisResults")}</Text>
             <Text style={styles.navSubtitle}>
-              Processed in {result.executionTimeMs}ms
+              {t("result.processedIn")} {result.executionTimeMs}ms
             </Text>
           </View>
 
           <TouchableOpacity onPress={handleShare} style={styles.shareBtn}>
-            <Text style={styles.shareBtnText}>Share</Text>
+            <Text style={styles.shareBtnText}>{t("common.share")}</Text>
           </TouchableOpacity>
         </View>
 
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
           {/* Visual risk banner */}
           <RiskBanner
             riskLevel={result.overallRisk}
@@ -71,14 +81,21 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
           {result.matchedAllergens.length > 0 && (
             <View style={styles.dangerDetailCard}>
               <Text style={styles.cardHeader}>
-                {isDanger ? '⚠️ Critical Allergens Identified:' : '⚠️ Precautionary Allergens:'}
+                {isDanger
+                  ? `⚠️ ${t("result.criticalAllergens")}`
+                  : `⚠️ ${t("result.precautionaryAllergens")}`}
               </Text>
 
               {result.matchedAllergens.map((item, idx) => (
-                <View key={`${item.allergenId}-${idx}`} style={styles.allergenDetailRow}>
+                <View
+                  key={`${item.allergenId}-${idx}`}
+                  style={styles.allergenDetailRow}
+                >
                   <View style={styles.bulletDot} />
                   <View style={styles.allergenDetailTextWrap}>
-                    <Text style={styles.offendingWord}>"{item.matchedWord}"</Text>
+                    <Text style={styles.offendingWord}>
+                      "{item.matchedWord}"
+                    </Text>
                     <Text style={styles.offendingRelation}>
                       {item.isDerivative
                         ? `(Derivative / Hidden component of ${item.allergenName})`
@@ -93,9 +110,11 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
           {/* Extracted packaging text with highlights */}
           <View style={styles.extractedTextCard}>
             <View style={styles.cardTitleRow}>
-              <Text style={styles.cardHeader}>Extracted Packaging Text</Text>
+              <Text style={styles.cardHeader}>{t("result.extractedText")}</Text>
               <View style={styles.highlightBadge}>
-                <Text style={styles.highlightBadgeText}>Red = Dangerous</Text>
+                <Text style={styles.highlightBadgeText}>
+                  {t("result.redDangerous")}
+                </Text>
               </View>
             </View>
 
@@ -108,7 +127,10 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
           {/* Section: Safe Ingredients Breakdown */}
           {result.safeIngredients.length > 0 && (
             <View style={styles.safeSectionCard}>
-              <Text style={styles.safeHeader}>✓ Unmatched Ingredients ({result.safeIngredients.length})</Text>
+              <Text style={styles.safeHeader}>
+                ✓ {t("result.unmatchedIngredients")} (
+                {result.safeIngredients.length})
+              </Text>
               <View style={styles.safeChipsRow}>
                 {result.safeIngredients.map((item, idx) => (
                   <View key={`safe-${idx}`} style={styles.safeChip}>
@@ -123,14 +145,19 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
         {/* Action Footer */}
         <View style={styles.footer}>
           <Button
-            title="Scan Another Product"
+            title={t("common.scanAnother")}
             onPress={onGoBack}
             variant="primary"
             style={styles.primaryBtn}
           />
           {onSaveToHistory && (
-            <TouchableOpacity onPress={onSaveToHistory} style={styles.saveHistoryBtn}>
-              <Text style={styles.saveHistoryText}>✓ Saved to Scan History</Text>
+            <TouchableOpacity
+              onPress={onSaveToHistory}
+              style={styles.saveHistoryBtn}
+            >
+              <Text style={styles.saveHistoryText}>
+                ✓ {t("result.savedHistory")}
+              </Text>
             </TouchableOpacity>
           )}
         </View>
@@ -148,9 +175,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   navBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     backgroundColor: colors.surface,
@@ -162,16 +189,16 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: radii.pill,
     backgroundColor: colors.borderLight,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   backBtnText: {
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: "700",
     color: colors.textPrimary,
   },
   navTitleContainer: {
-    alignItems: 'center',
+    alignItems: "center",
   },
   navTitle: {
     ...typography.h3,
@@ -179,7 +206,7 @@ const styles = StyleSheet.create({
   navSubtitle: {
     ...typography.caption,
     color: colors.primary,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   shareBtn: {
     paddingHorizontal: spacing.sm,
@@ -187,7 +214,7 @@ const styles = StyleSheet.create({
   },
   shareBtnText: {
     color: colors.primary,
-    fontWeight: '700',
+    fontWeight: "700",
     fontSize: 14,
   },
   scrollContent: {
@@ -208,8 +235,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   allergenDetailRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    alignItems: "flex-start",
     marginBottom: 6,
   },
   bulletDot: {
@@ -225,7 +252,7 @@ const styles = StyleSheet.create({
   },
   offendingWord: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: "800",
     color: colors.dangerDark,
   },
   offendingRelation: {
@@ -236,9 +263,9 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   cardTitleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: spacing.sm,
   },
   highlightBadge: {
@@ -251,7 +278,7 @@ const styles = StyleSheet.create({
   },
   highlightBadgeText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: "700",
     color: colors.danger,
   },
   safeSectionCard: {
@@ -264,13 +291,13 @@ const styles = StyleSheet.create({
   },
   safeHeader: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: "700",
     color: colors.safeDark,
     marginBottom: spacing.sm,
   },
   safeChipsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 6,
   },
   safeChip: {
@@ -295,12 +322,12 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   saveHistoryBtn: {
-    alignItems: 'center',
+    alignItems: "center",
     paddingVertical: 4,
   },
   saveHistoryText: {
     ...typography.caption,
     color: colors.safeDark,
-    fontWeight: '600',
+    fontWeight: "600",
   },
 });

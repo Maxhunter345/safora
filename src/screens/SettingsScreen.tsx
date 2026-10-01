@@ -1,25 +1,30 @@
-import React, { useState } from 'react';
+import { Feather } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import React, { useState } from "react";
 import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Feather, Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+    ActivityIndicator,
+    Alert,
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { colors, radii, shadows, spacing, typography } from '../constants/theme';
-import { useLanguage } from '../i18n/LanguageContext';
-import { useAuth } from '../hooks/useAuth';
-import { useProfiles } from '../hooks/useProfiles';
-import { updateAccountCredentials } from '../services/authService';
+import {
+    colors,
+    radii,
+    spacing,
+    typography
+} from "../constants/theme";
+import { useAuth } from "../hooks/useAuth";
+import { useProfiles } from "../hooks/useProfiles";
+import { useLanguage } from "../i18n/LanguageContext";
+import { updateAccountCredentials } from "../services/authService";
 
 export const SettingsScreen: React.FC = () => {
   const router = useRouter();
@@ -28,15 +33,17 @@ export const SettingsScreen: React.FC = () => {
   const { account, updateAccount } = useProfiles();
 
   // Form states
-  const [name, setName] = useState(account.name || (isGuest ? 'Guest' : user?.displayName || 'User'));
-  const [email, setEmail] = useState(account.email || user?.email || '');
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
+  const [name, setName] = useState(
+    account.name || (isGuest ? "Guest" : user?.displayName || "User"),
+  );
+  const [email, setEmail] = useState(account.email || user?.email || "");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
   const handleSaveAccount = async () => {
     if (!name.trim()) {
-      Alert.alert('Perhatian', 'Nama tidak boleh kosong.');
+      Alert.alert(t("settings.warning"), t("settings.nameRequired"));
       return;
     }
 
@@ -44,12 +51,13 @@ export const SettingsScreen: React.FC = () => {
     try {
       if (!isGuest && user) {
         // Authenticated user with Firebase
-        if (currentPassword.trim() || newPassword.trim() || email.trim() !== user.email) {
+        if (
+          currentPassword.trim() ||
+          newPassword.trim() ||
+          email.trim() !== user.email
+        ) {
           if (!currentPassword.trim()) {
-            Alert.alert(
-              'Perhatian',
-              'Masukkan password saat ini untuk mengonfirmasi perubahan akun.'
-            );
+            Alert.alert(t("settings.warning"), t("settings.passwordRequired"));
             setIsSaving(false);
             return;
           }
@@ -66,20 +74,21 @@ export const SettingsScreen: React.FC = () => {
       updateAccount({
         name: name.trim(),
         email: email.trim(),
-        password: newPassword.trim() || currentPassword.trim() || account.password,
+        password:
+          newPassword.trim() || currentPassword.trim() || account.password,
       });
 
-      setCurrentPassword('');
-      setNewPassword('');
+      setCurrentPassword("");
+      setNewPassword("");
 
       Alert.alert(
-        language === 'en' ? 'Success' : 'Berhasil',
-        t('settings.savedSuccess')
+        language === "en" ? "Success" : "Berhasil",
+        t("settings.savedSuccess"),
       );
     } catch (error: any) {
       Alert.alert(
-        language === 'en' ? 'Update Failed' : 'Gagal Menyimpan',
-        error?.message || 'Terjadi kesalahan saat memperbarui akun.'
+        t("settings.updateFailed"),
+        error?.message || t("settings.updateError"),
       );
     } finally {
       setIsSaving(false);
@@ -90,18 +99,22 @@ export const SettingsScreen: React.FC = () => {
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity
             style={styles.backButton}
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/profile'))}
-            accessibilityLabel="Kembali"
+            onPress={() =>
+              router.canGoBack()
+                ? router.back()
+                : router.replace("/(tabs)/profile")
+            }
+            accessibilityLabel={t("common.back")}
           >
             <Feather name="arrow-left" size={22} color={colors.textPrimary} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>{t('settings.title')}</Text>
+          <Text style={styles.headerTitle}>{t("settings.title")}</Text>
           <View style={styles.headerSpacer} />
         </View>
 
@@ -111,31 +124,37 @@ export const SettingsScreen: React.FC = () => {
           keyboardShouldPersistTaps="handled"
         >
           {/* Section 1: Language Selection */}
-          <Text style={styles.sectionHeader}>{t('settings.languageSection')}</Text>
+          <Text style={styles.sectionHeader}>
+            {t("settings.languageSection")}
+          </Text>
           <View style={styles.languageContainer}>
             {/* Indonesian Option */}
             <TouchableOpacity
               style={[
                 styles.languageCard,
-                language === 'id' && styles.languageCardActive,
+                language === "id" && styles.languageCardActive,
               ]}
-              onPress={() => setLanguage('id')}
+              onPress={() => setLanguage("id")}
               activeOpacity={0.8}
             >
               <View style={styles.languageInfo}>
                 <Text style={styles.languageFlag}>🇮🇩</Text>
                 <View>
-                  <Text style={styles.languageName}>Bahasa Indonesia</Text>
-                  <Text style={styles.languageSub}>Standar (Default)</Text>
+                  <Text style={styles.languageName}>
+                    {t("settings.indonesian")}
+                  </Text>
+                  <Text style={styles.languageSub}>
+                    {t("settings.default")}
+                  </Text>
                 </View>
               </View>
               <View
                 style={[
                   styles.radioCircle,
-                  language === 'id' && styles.radioCircleActive,
+                  language === "id" && styles.radioCircleActive,
                 ]}
               >
-                {language === 'id' && <View style={styles.radioDot} />}
+                {language === "id" && <View style={styles.radioDot} />}
               </View>
             </TouchableOpacity>
 
@@ -143,32 +162,34 @@ export const SettingsScreen: React.FC = () => {
             <TouchableOpacity
               style={[
                 styles.languageCard,
-                language === 'en' && styles.languageCardActive,
+                language === "en" && styles.languageCardActive,
               ]}
-              onPress={() => setLanguage('en')}
+              onPress={() => setLanguage("en")}
               activeOpacity={0.8}
             >
               <View style={styles.languageInfo}>
                 <Text style={styles.languageFlag}>🇬🇧</Text>
                 <View>
                   <Text style={styles.languageName}>English</Text>
-                  <Text style={styles.languageSub}>International</Text>
+                  <Text style={styles.languageSub}>
+                    {t("settings.international")}
+                  </Text>
                 </View>
               </View>
               <View
                 style={[
                   styles.radioCircle,
-                  language === 'en' && styles.radioCircleActive,
+                  language === "en" && styles.radioCircleActive,
                 ]}
               >
-                {language === 'en' && <View style={styles.radioDot} />}
+                {language === "en" && <View style={styles.radioDot} />}
               </View>
             </TouchableOpacity>
           </View>
 
           {/* Section 2: Account Information */}
           <Text style={[styles.sectionHeader, { marginTop: spacing.xl }]}>
-            {t('settings.accountSection')}
+            {t("settings.accountSection")}
           </Text>
           <View style={styles.accountCard}>
             <View style={styles.statusBadgeRow}>
@@ -179,9 +200,9 @@ export const SettingsScreen: React.FC = () => {
                 ]}
               >
                 <Feather
-                  name={isGuest ? 'user-check' : 'cloud'}
+                  name={isGuest ? "user-check" : "cloud"}
                   size={13}
-                  color={isGuest ? '#475569' : colors.primary}
+                  color={isGuest ? "#475569" : colors.primary}
                 />
                 <Text
                   style={[
@@ -189,19 +210,21 @@ export const SettingsScreen: React.FC = () => {
                     isGuest ? styles.guestPillText : styles.cloudPillText,
                   ]}
                 >
-                  {isGuest ? t('settings.guestMode') : t('settings.cloudAccount')}
+                  {isGuest
+                    ? t("settings.guestMode")
+                    : t("settings.cloudAccount")}
                 </Text>
               </View>
             </View>
 
             {/* Form Fields */}
             <View style={styles.fieldGroup}>
-              <Text style={styles.label}>{t('settings.displayName')}</Text>
+              <Text style={styles.label}>{t("settings.displayName")}</Text>
               <TextInput
                 style={styles.input}
                 value={name}
                 onChangeText={setName}
-                placeholder="e.g. Murni"
+                placeholder={t("settings.displayNamePlaceholder")}
                 placeholderTextColor={colors.textMuted}
               />
             </View>
@@ -209,7 +232,7 @@ export const SettingsScreen: React.FC = () => {
             {!isGuest && (
               <>
                 <View style={styles.fieldGroup}>
-                  <Text style={styles.label}>{t('settings.email')}</Text>
+                  <Text style={styles.label}>{t("settings.email")}</Text>
                   <TextInput
                     style={styles.input}
                     value={email}
@@ -222,7 +245,9 @@ export const SettingsScreen: React.FC = () => {
                 </View>
 
                 <View style={styles.fieldGroup}>
-                  <Text style={styles.label}>{t('settings.currentPassword')}</Text>
+                  <Text style={styles.label}>
+                    {t("settings.currentPassword")}
+                  </Text>
                   <TextInput
                     style={styles.input}
                     value={currentPassword}
@@ -234,7 +259,7 @@ export const SettingsScreen: React.FC = () => {
                 </View>
 
                 <View style={styles.fieldGroup}>
-                  <Text style={styles.label}>{t('settings.newPassword')}</Text>
+                  <Text style={styles.label}>{t("settings.newPassword")}</Text>
                   <TextInput
                     style={styles.input}
                     value={newPassword}
@@ -255,25 +280,29 @@ export const SettingsScreen: React.FC = () => {
               {isSaving ? (
                 <ActivityIndicator color="#FFFFFF" size="small" />
               ) : (
-                <Text style={styles.saveBtnText}>{t('settings.saveChanges')}</Text>
+                <Text style={styles.saveBtnText}>
+                  {t("settings.saveChanges")}
+                </Text>
               )}
             </TouchableOpacity>
           </View>
 
           {/* Section 3: App Information */}
           <Text style={[styles.sectionHeader, { marginTop: spacing.xl }]}>
-            {t('settings.appInfo')}
+            {t("settings.appInfo")}
           </Text>
           <View style={styles.infoCard}>
             <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>{t('settings.appVersion')}</Text>
+              <Text style={styles.infoLabel}>{t("settings.appVersion")}</Text>
               <Text style={styles.infoValue}>Safora v1.0.0 (Expo SDK 57)</Text>
             </View>
             <View style={styles.divider} />
             <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>{t('settings.appMode')}</Text>
+              <Text style={styles.infoLabel}>{t("settings.appMode")}</Text>
               <Text style={styles.infoValue}>
-                {isGuest ? 'Local / Offline Ready' : 'Firebase Cloud Sync'}
+                {isGuest
+                  ? t("settings.localOffline")
+                  : t("settings.firebaseSync")}
               </Text>
             </View>
           </View>
@@ -286,18 +315,18 @@ export const SettingsScreen: React.FC = () => {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: "#F8FAFC",
   },
   flex: {
     flex: 1,
   },
   header: {
     height: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: spacing.lg,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
@@ -305,13 +334,13 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F1F5F9',
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F1F5F9",
   },
   headerTitle: {
     ...typography.titleSection,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   headerSpacer: {
     width: 36,
@@ -324,7 +353,7 @@ const styles = StyleSheet.create({
     ...typography.titleCard,
     color: colors.textSecondary,
     fontSize: 13,
-    textTransform: 'uppercase',
+    textTransform: "uppercase",
     letterSpacing: 0.6,
     marginBottom: spacing.sm,
   },
@@ -332,22 +361,22 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   languageCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     padding: spacing.md,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderRadius: radii.md,
     borderWidth: 1.5,
     borderColor: colors.border,
   },
   languageCardActive: {
     borderColor: colors.primary,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: "#F0F9FF",
   },
   languageInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: spacing.md,
   },
   languageFlag: {
@@ -355,7 +384,7 @@ const styles = StyleSheet.create({
   },
   languageName: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: "700",
     color: colors.textPrimary,
   },
   languageSub: {
@@ -368,9 +397,9 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: 11,
     borderWidth: 2,
-    borderColor: '#CBD5E1',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderColor: "#CBD5E1",
+    alignItems: "center",
+    justifyContent: "center",
   },
   radioCircleActive: {
     borderColor: colors.primary,
@@ -383,7 +412,7 @@ const styles = StyleSheet.create({
   },
   accountCard: {
     padding: spacing.lg,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.border,
@@ -392,26 +421,26 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   statusPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
     gap: 6,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: radii.full,
   },
   guestPill: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: "#F1F5F9",
   },
   cloudPill: {
     backgroundColor: colors.primaryLight,
   },
   statusPillText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   guestPillText: {
-    color: '#475569',
+    color: "#475569",
   },
   cloudPillText: {
     color: colors.primaryDark,
@@ -421,14 +450,14 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.textSecondary,
     marginBottom: 6,
   },
   input: {
     minHeight: 46,
     paddingHorizontal: spacing.md,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: "#F8FAFC",
     borderRadius: radii.sm,
     borderWidth: 1,
     borderColor: colors.border,
@@ -438,30 +467,30 @@ const styles = StyleSheet.create({
   saveBtn: {
     minHeight: 48,
     borderRadius: radii.sm,
-    backgroundColor: '#111827',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "#111827",
+    alignItems: "center",
+    justifyContent: "center",
     marginTop: spacing.sm,
   },
   saveBtnDisabled: {
-    backgroundColor: '#9CA3AF',
+    backgroundColor: "#9CA3AF",
   },
   saveBtnText: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   infoCard: {
     padding: spacing.md,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.border,
   },
   infoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingVertical: 6,
   },
   infoLabel: {
@@ -470,12 +499,12 @@ const styles = StyleSheet.create({
   },
   infoValue: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.textPrimary,
   },
   divider: {
     height: 1,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: "#F1F5F9",
     marginVertical: 4,
   },
 });

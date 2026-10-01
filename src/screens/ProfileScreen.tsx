@@ -1,30 +1,30 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
-  Alert,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+    Alert,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { colors, radii, spacing, typography } from '../constants/theme';
-import { getAllergenById } from '../constants/allergens';
-import { AllergenDefinition } from '../types/allergen';
-import { SubProfile } from '../types/profile';
-import { useProfiles, AccountDetails } from '../hooks/useProfiles';
-import { useAuth } from '../hooks/useAuth';
-import { useRouter } from 'expo-router';
-import { useLanguage } from '../i18n/LanguageContext';
+import { useRouter } from "expo-router";
+import { getAllergenById } from "../constants/allergens";
+import { colors, radii, spacing, typography } from "../constants/theme";
+import { useAuth } from "../hooks/useAuth";
+import { useProfiles } from "../hooks/useProfiles";
+import { useLanguage } from "../i18n/LanguageContext";
+import { AllergenDefinition } from "../types/allergen";
+import { SubProfile } from "../types/profile";
 
-import { SubProfileSelector } from '../components/profile/SubProfileSelector';
-import { ProfileAccountCard } from '../components/profile/ProfileAccountCard';
-import { AllergenSwipeRow } from '../components/profile/AllergenSwipeRow';
-import { AllergenCatalogGrid } from '../components/profile/AllergenCatalogGrid';
-import { ProfileEditorModal } from '../components/profile/ProfileEditorModal';
-import { AllergenInfoModal } from '../components/profile/AllergenInfoModal';
+import { AllergenCatalogGrid } from "../components/profile/AllergenCatalogGrid";
+import { AllergenInfoModal } from "../components/profile/AllergenInfoModal";
+import { AllergenSwipeRow } from "../components/profile/AllergenSwipeRow";
+import { ProfileAccountCard } from "../components/profile/ProfileAccountCard";
+import { ProfileEditorModal } from "../components/profile/ProfileEditorModal";
+import { SubProfileSelector } from "../components/profile/SubProfileSelector";
 
 export const ProfileScreen: React.FC = () => {
   const router = useRouter();
@@ -48,44 +48,45 @@ export const ProfileScreen: React.FC = () => {
   } = useProfiles();
   const { user, isGuest, logout } = useAuth();
 
-  const [customAllergen, setCustomAllergen] = useState('');
+  const [customAllergen, setCustomAllergen] = useState("");
   const [isFetchingCustom, setIsFetchingCustom] = useState(false);
   const [editorModalVisible, setEditorModalVisible] = useState(false);
-  const [editorMode, setEditorMode] = useState<'account' | 'profile'>('account');
+  const [editorMode, setEditorMode] = useState<"account" | "profile">(
+    "account",
+  );
   const [profileDraft, setProfileDraft] = useState<SubProfile | null>(null);
-  const [selectedInfoAllergen, setSelectedInfoAllergen] = useState<AllergenDefinition | null>(null);
+  const [selectedInfoAllergen, setSelectedInfoAllergen] =
+    useState<AllergenDefinition | null>(null);
 
   const handleAddCustom = async () => {
     const trimmed = customAllergen.trim();
     if (!trimmed) return;
     if (!activeProfile) {
-      Alert.alert(
-        'Belum Ada Profil',
-        'Silakan buat profil terlebih dahulu sebelum menambahkan alergen.',
-        [
-          { text: 'Buat Profil', onPress: handleOpenAddProfile },
-          { text: 'Batal', style: 'cancel' },
-        ]
-      );
+      Alert.alert(t("profile.noProfileTitle"), t("profile.noProfileMessage"), [
+        { text: t("profile.createFirst"), onPress: handleOpenAddProfile },
+        { text: t("common.cancel"), style: "cancel" },
+      ]);
       return;
     }
 
     try {
       setIsFetchingCustom(true);
-      const { fetchCustomAllergenDerivatives } = require('../services/openFoodFactsService');
+      const {
+        fetchCustomAllergenDerivatives,
+      } = require("../services/openFoodFactsService");
       const derivatives = await fetchCustomAllergenDerivatives(trimmed);
-      
+
       const newCustomAllergen = {
         id: `custom_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
         name: trimmed,
-        derivatives: [trimmed.toLowerCase(), ...derivatives]
+        derivatives: [trimmed.toLowerCase(), ...derivatives],
       };
-      
+
       addCustomAllergen(newCustomAllergen);
-      setCustomAllergen('');
+      setCustomAllergen("");
     } catch (error) {
       console.error(error);
-      Alert.alert('Gagal', 'Gagal memuat data dari Open Food Facts');
+      Alert.alert(t("settings.updateFailed"), t("profile.loadFailed"));
     } finally {
       setIsFetchingCustom(false);
     }
@@ -93,36 +94,32 @@ export const ProfileScreen: React.FC = () => {
 
   const handleToggleCatalogAllergen = (allergenId: string) => {
     if (!activeProfile) {
-      Alert.alert(
-        'Belum Ada Profil',
-        'Silakan buat profil terlebih dahulu sebelum menambahkan alergen.',
-        [
-          { text: 'Buat Profil', onPress: handleOpenAddProfile },
-          { text: 'Batal', style: 'cancel' },
-        ]
-      );
+      Alert.alert(t("profile.noProfileTitle"), t("profile.noProfileMessage"), [
+        { text: t("profile.createFirst"), onPress: handleOpenAddProfile },
+        { text: t("common.cancel"), style: "cancel" },
+      ]);
       return;
     }
     toggleAllergen(allergenId);
   };
 
   const handleOpenAccountEditor = () => {
-    router.push('/settings');
+    router.push("/settings");
   };
 
   const handleOpenProfileEditor = (profile: SubProfile) => {
-    setEditorMode('profile');
+    setEditorMode("profile");
     setProfileDraft(profile);
     setEditorModalVisible(true);
   };
 
   const handleOpenAddProfile = () => {
-    setEditorMode('profile');
+    setEditorMode("profile");
     setProfileDraft({
-      id: '',
-      name: '',
-      avatar: 'user',
-      relationship: 'Child',
+      id: "",
+      name: "",
+      avatar: "user",
+      relationship: "Child",
       allergens: [],
       createdAt: Date.now(),
     });
@@ -139,18 +136,14 @@ export const ProfileScreen: React.FC = () => {
   };
 
   const handleLogout = () => {
-    Alert.alert(
-      t('profile.logout'),
-      t('profile.logoutConfirm'),
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('profile.logout'),
-          style: 'destructive',
-          onPress: () => logout(),
-        },
-      ]
-    );
+    Alert.alert(t("profile.logout"), t("profile.logoutConfirm"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("profile.logout"),
+        style: "destructive",
+        onPress: () => logout(),
+      },
+    ]);
   };
 
   return (
@@ -162,7 +155,7 @@ export const ProfileScreen: React.FC = () => {
       >
         {/* Header */}
         <View style={styles.pageHeader}>
-          <Text style={styles.pageTitle}>{t('profile.title')}</Text>
+          <Text style={styles.pageTitle}>{t("profile.title")}</Text>
         </View>
 
         {/* 1. Modular Account Card */}
@@ -177,7 +170,9 @@ export const ProfileScreen: React.FC = () => {
         <View style={styles.divider} />
 
         {syncError && (
-          <Text style={{ color: colors.danger, marginBottom: spacing.md }}>{syncError}</Text>
+          <Text style={{ color: colors.danger, marginBottom: spacing.md }}>
+            {syncError}
+          </Text>
         )}
 
         {/* 2. Sub-Profiles Family Selector */}
@@ -194,23 +189,26 @@ export const ProfileScreen: React.FC = () => {
           <View style={styles.sectionHeaderRow}>
             <View style={{ flex: 1 }}>
               <Text style={styles.sectionTitle}>
-                Allergen{activeProfile ? ` (${activeProfile.name})` : ''}
+                {t("profile.allergens")}
+                {activeProfile ? ` (${activeProfile.name})` : ""}
               </Text>
               <Text style={styles.sectionSubtitle}>
-                {t('profile.swipeToDelete')}
+                {t("profile.swipeToDelete")}
               </Text>
             </View>
             <View style={styles.countPill}>
-              <Text style={styles.countPillText}>{activeAllergens.length} Aktif</Text>
+              <Text style={styles.countPillText}>
+                {activeAllergens.length} {t("profile.active")}
+              </Text>
             </View>
           </View>
 
           {/* Custom Allergen Input Box */}
-          <Text style={styles.inputLabel}>Tambah Alergen Kustom / Langka</Text>
+          <Text style={styles.inputLabel}>{t("profile.customAllergen")}</Text>
           <View style={styles.customInputRow}>
             <TextInput
               style={styles.customInput}
-              placeholder="Contoh: mustard, stroberi..."
+              placeholder={t("profile.customPlaceholder")}
               placeholderTextColor={colors.textMuted}
               value={customAllergen}
               onChangeText={setCustomAllergen}
@@ -219,42 +217,52 @@ export const ProfileScreen: React.FC = () => {
               editable={!isFetchingCustom}
             />
             <TouchableOpacity
-              style={[styles.addButton, (!customAllergen.trim() || isFetchingCustom) && styles.addButtonDisabled]}
+              style={[
+                styles.addButton,
+                (!customAllergen.trim() || isFetchingCustom) &&
+                  styles.addButtonDisabled,
+              ]}
               onPress={handleAddCustom}
               disabled={!customAllergen.trim() || isFetchingCustom}
             >
               <Text style={styles.addButtonText}>
-                {isFetchingCustom ? '...' : 'Add'}
+                {isFetchingCustom ? "..." : t("profile.add")}
               </Text>
             </TouchableOpacity>
           </View>
 
           {/* Active Saved Allergens List */}
           <View style={styles.savedSection}>
-            <Text style={styles.subHeaderLabel}>Alergen Terdaftar:</Text>
+            <Text style={styles.subHeaderLabel}>
+              {t("profile.registeredAllergens")}
+            </Text>
 
             {!activeProfile ? (
               <View style={styles.emptyCard}>
-                <Text style={styles.emptyText}>
-                  Belum ada profil alergen. Buat profil untuk mulai menambahkan alergen.
-                </Text>
+                <Text style={styles.emptyText}>{t("profile.noProfile")}</Text>
                 <TouchableOpacity
                   style={styles.createFirstProfileBtn}
                   onPress={handleOpenAddProfile}
                 >
-                  <Text style={styles.createFirstProfileBtnText}>+ Buat Profil Baru</Text>
+                  <Text style={styles.createFirstProfileBtnText}>
+                    {t("profile.createNew")}
+                  </Text>
                 </TouchableOpacity>
               </View>
-            ) : (activeAllergens.length === 0 && (!activeProfile.customAllergens || activeProfile.customAllergens.length === 0)) ? (
+            ) : activeAllergens.length === 0 &&
+              (!activeProfile.customAllergens ||
+                activeProfile.customAllergens.length === 0) ? (
               <View style={styles.emptyCard}>
-                <Text style={styles.emptyText}>Belum ada alergen yang ditambahkan ke profil ini.</Text>
+                <Text style={styles.emptyText}>{t("profile.noAllergens")}</Text>
               </View>
             ) : (
               <View style={styles.savedList}>
                 {/* Standard Allergens */}
                 {activeAllergens.map((allergenId) => {
                   const def = getAllergenById(allergenId);
-                  const name = def?.name || allergenId.charAt(0).toUpperCase() + allergenId.slice(1);
+                  const name =
+                    def?.name ||
+                    allergenId.charAt(0).toUpperCase() + allergenId.slice(1);
                   return (
                     <AllergenSwipeRow
                       key={allergenId}
@@ -272,14 +280,17 @@ export const ProfileScreen: React.FC = () => {
                     id={ca.id}
                     name={`${ca.name} (Custom)`}
                     onDelete={removeCustomAllergen}
-                    onPress={() => setSelectedInfoAllergen({
-                      id: ca.id,
-                      name: `${ca.name} (Custom)`,
-                      icon: '⚠️',
-                      category: 'Custom API',
-                      derivatives: ca.derivatives,
-                      description: 'Alergen kustom ini didapatkan dari Open Food Facts API. Sistem akan mendeteksi seluruh variasi dan turunannya pada teks komposisi makanan.'
-                    })}
+                    onPress={() =>
+                      setSelectedInfoAllergen({
+                        id: ca.id,
+                        name: `${ca.name} (Custom)`,
+                        icon: "⚠️",
+                        category: "Custom API",
+                        derivatives: ca.derivatives,
+                        description:
+                          "Alergen kustom ini didapatkan dari Open Food Facts API. Sistem akan mendeteksi seluruh variasi dan turunannya pada teks komposisi makanan.",
+                      })
+                    }
                   />
                 ))}
               </View>
@@ -288,7 +299,9 @@ export const ProfileScreen: React.FC = () => {
 
           {/* Catalog Grid */}
           <View style={styles.catalogWrap}>
-            <Text style={styles.subHeaderLabel}>Pilih dari Alergen Populer:</Text>
+            <Text style={styles.subHeaderLabel}>
+              {t("profile.popularAllergens")}
+            </Text>
             <AllergenCatalogGrid
               activeAllergens={activeAllergens}
               onToggleAllergen={handleToggleCatalogAllergen}
@@ -320,7 +333,7 @@ export const ProfileScreen: React.FC = () => {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
   },
   content: {
     paddingHorizontal: spacing.lg,
@@ -342,9 +355,9 @@ const styles = StyleSheet.create({
     marginTop: spacing.xl,
   },
   sectionHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
     gap: spacing.sm,
     marginBottom: spacing.sm,
   },
@@ -359,7 +372,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: radii.pill,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: "#F1F5F9",
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -373,7 +386,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   customInputRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: spacing.sm,
     marginBottom: spacing.md,
   },
@@ -384,24 +397,24 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.sm,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: "#F8FAFC",
     color: colors.textPrimary,
     fontSize: 14,
   },
   addButton: {
     minWidth: 72,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     borderRadius: radii.sm,
-    backgroundColor: '#111827',
+    backgroundColor: "#111827",
   },
   addButtonDisabled: {
-    backgroundColor: '#CBD5E1',
+    backgroundColor: "#CBD5E1",
   },
   addButtonText: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   savedSection: {
     marginBottom: spacing.lg,
@@ -415,7 +428,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.sm,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: "#F8FAFC",
   },
   emptyText: {
     ...typography.subtitle,
@@ -426,12 +439,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: radii.sm,
     backgroundColor: colors.primary,
-    alignSelf: 'flex-start',
+    alignSelf: "flex-start",
   },
   createFirstProfileBtnText: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   savedList: {
     gap: spacing.sm,

@@ -1,9 +1,10 @@
-﻿import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+﻿import { Feather } from "@expo/vector-icons";
+import React from "react";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
-import { colors, radii, spacing, typography } from '../../constants/theme';
-import { ScanHistoryRecord } from '../../types/history';
+import { colors, radii, spacing, typography } from "../../constants/theme";
+import { useLanguage } from "../../i18n/LanguageContext";
+import { ScanHistoryRecord } from "../../types/history";
 
 export interface HistoryItemCardProps {
   record: ScanHistoryRecord;
@@ -16,24 +17,29 @@ export const HistoryItemCard: React.FC<HistoryItemCardProps> = ({
   onPress,
   onDelete,
 }) => {
+  const { t, language } = useLanguage();
   const { result } = record;
-  const isDanger = result.overallRisk === 'DANGER';
-  const isWarning = result.overallRisk === 'WARNING';
-  const isSafe = result.overallRisk === 'SAFE';
+  const isDanger = result.overallRisk === "DANGER";
+  const isWarning = result.overallRisk === "WARNING";
+  const isSafe = result.overallRisk === "SAFE";
 
   const riskBadgeStyle = isDanger
     ? styles.badgeDanger
     : isWarning
-    ? styles.badgeWarning
-    : styles.badgeSafe;
+      ? styles.badgeWarning
+      : styles.badgeSafe;
 
   const riskTextStyle = isDanger
     ? styles.textDanger
     : isWarning
-    ? styles.textWarning
-    : styles.textSafe;
+      ? styles.textWarning
+      : styles.textSafe;
 
-  const riskLabel = isDanger ? 'DANGER' : isWarning ? 'CAUTION' : 'SAFE';
+  const riskLabel = isDanger
+    ? t("history.filter.danger")
+    : isWarning
+      ? t("history.filter.warning")
+      : t("history.filter.safe");
 
   return (
     <TouchableOpacity
@@ -51,12 +57,15 @@ export const HistoryItemCard: React.FC<HistoryItemCardProps> = ({
             {record.productName}
           </Text>
           <Text style={styles.metaText}>
-            {new Date(record.timestamp).toLocaleDateString('id-ID', {
-              day: 'numeric',
-              month: 'short',
-              hour: '2-digit',
-              minute: '2-digit',
-            })}{' '}
+            {new Date(record.timestamp).toLocaleDateString(
+              language === "en" ? "en-US" : "id-ID",
+              {
+                day: "numeric",
+                month: "short",
+                hour: "2-digit",
+                minute: "2-digit",
+              },
+            )}{" "}
             • <Text style={styles.profileName}>{record.profileName}</Text>
           </Text>
         </View>
@@ -72,7 +81,7 @@ export const HistoryItemCard: React.FC<HistoryItemCardProps> = ({
             <View key={idx} style={styles.allergenTag}>
               <Text style={styles.allergenTagText}>
                 ⚠️ {item.matchedWord}
-                {item.isDerivative ? ` (${item.allergenName})` : ''}
+                {item.isDerivative ? ` (${item.allergenName})` : ""}
               </Text>
             </View>
           ))}
@@ -80,12 +89,16 @@ export const HistoryItemCard: React.FC<HistoryItemCardProps> = ({
       )}
 
       {isSafe && (
-        <Text style={styles.safeNotice}>✓ Tidak ditemukan alergen berbahaya untuk profil ini</Text>
+        <Text style={styles.safeNotice}>✓ {t("history.safeNotice")}</Text>
       )}
 
       <View style={styles.cardFooter}>
-        <Text style={styles.tapDetailText}>Lihat Detail Analisis →</Text>
-        <TouchableOpacity onPress={onDelete} hitSlop={10} accessibilityLabel="Hapus riwayat">
+        <Text style={styles.tapDetailText}>{t("history.viewDetails")} →</Text>
+        <TouchableOpacity
+          onPress={onDelete}
+          hitSlop={10}
+          accessibilityLabel={t("history.delete")}
+        >
           <Feather name="trash-2" size={15} color={colors.textMuted} />
         </TouchableOpacity>
       </View>
@@ -96,7 +109,7 @@ export const HistoryItemCard: React.FC<HistoryItemCardProps> = ({
 const styles = StyleSheet.create({
   card: {
     padding: spacing.md,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.border,
@@ -109,9 +122,9 @@ const styles = StyleSheet.create({
     borderColor: colors.warningBorder,
   },
   cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
     marginBottom: spacing.xs,
   },
   titleWrap: {
@@ -127,7 +140,7 @@ const styles = StyleSheet.create({
   },
   profileName: {
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   riskBadge: {
     paddingHorizontal: 10,
@@ -145,7 +158,7 @@ const styles = StyleSheet.create({
   },
   riskBadgeText: {
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: "800",
   },
   textDanger: {
     color: colors.danger,
@@ -157,8 +170,8 @@ const styles = StyleSheet.create({
     color: colors.safeDark,
   },
   allergensRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 6,
     marginTop: spacing.xs,
     marginBottom: spacing.xs,
@@ -173,20 +186,20 @@ const styles = StyleSheet.create({
   },
   allergenTagText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: "700",
     color: colors.dangerDark,
   },
   safeNotice: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.safeDark,
     marginTop: spacing.xs,
     marginBottom: spacing.xs,
   },
   cardFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     borderTopWidth: 1,
     borderTopColor: colors.borderLight,
     paddingTop: spacing.xs,
@@ -195,6 +208,6 @@ const styles = StyleSheet.create({
   tapDetailText: {
     fontSize: 12,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontWeight: "600",
   },
 });

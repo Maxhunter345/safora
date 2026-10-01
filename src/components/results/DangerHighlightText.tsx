@@ -1,7 +1,8 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { colors, radii, spacing, typography } from '../../constants/theme';
-import { HighlightToken } from '../../types/allergen';
+import React from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { colors, radii, spacing, typography } from "../../constants/theme";
+import { useLanguage } from "../../i18n/LanguageContext";
+import { HighlightToken } from "../../types/allergen";
 
 export interface DangerHighlightTextProps {
   tokens: HighlightToken[];
@@ -12,8 +13,16 @@ export const DangerHighlightText: React.FC<DangerHighlightTextProps> = ({
   tokens,
   rawText,
 }) => {
+  const { t } = useLanguage();
+  const translateIngredientsLabel = (text: string) =>
+    text.replace(/\bingredients\b/gi, t("result.ingredientsLabel"));
+
   if (!tokens || tokens.length === 0) {
-    return <Text style={styles.normalText}>{rawText}</Text>;
+    return (
+      <Text style={styles.normalText}>
+        {translateIngredientsLabel(rawText)}
+      </Text>
+    );
   }
 
   return (
@@ -23,7 +32,8 @@ export const DangerHighlightText: React.FC<DangerHighlightTextProps> = ({
           if (token.isDangerous) {
             return (
               <Text key={`token-${index}`} style={styles.dangerHighlight}>
-                {' '}{token.text}{' '}
+                {" "}
+                {translateIngredientsLabel(token.text)}{" "}
               </Text>
             );
           }
@@ -31,14 +41,15 @@ export const DangerHighlightText: React.FC<DangerHighlightTextProps> = ({
           if (token.isWarning) {
             return (
               <Text key={`token-${index}`} style={styles.warningHighlight}>
-                {' '}{token.text}{' '}
+                {" "}
+                {translateIngredientsLabel(token.text)}{" "}
               </Text>
             );
           }
 
           return (
             <Text key={`token-${index}`} style={styles.normalText}>
-              {token.text}
+              {translateIngredientsLabel(token.text)}
             </Text>
           );
         })}
@@ -68,18 +79,18 @@ const styles = StyleSheet.create({
   },
   dangerHighlight: {
     backgroundColor: colors.danger,
-    color: '#FFFFFF',
-    fontWeight: '800',
+    color: "#FFFFFF",
+    fontWeight: "800",
     borderRadius: 4,
-    overflow: 'hidden',
+    overflow: "hidden",
     paddingHorizontal: 4,
   },
   warningHighlight: {
     backgroundColor: colors.warningLight,
     color: colors.warningDark,
-    fontWeight: '700',
+    fontWeight: "700",
     borderRadius: 4,
-    overflow: 'hidden',
+    overflow: "hidden",
     paddingHorizontal: 4,
     borderWidth: 1,
     borderColor: colors.warningBorder,

@@ -1,10 +1,11 @@
-import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import { Feather } from "@expo/vector-icons";
+import React from "react";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
-import { colors, radii, spacing, typography } from '../../constants/theme';
-import { STANDARD_ALLERGENS } from '../../constants/allergens';
-import { AllergenDefinition } from '../../types/allergen';
+import { STANDARD_ALLERGENS } from "../../constants/allergens";
+import { colors, radii, spacing, typography } from "../../constants/theme";
+import { useLanguage } from "../../i18n/LanguageContext";
+import { AllergenDefinition } from "../../types/allergen";
 
 export interface AllergenCatalogGridProps {
   activeAllergens: string[];
@@ -17,16 +18,15 @@ export const AllergenCatalogGrid: React.FC<AllergenCatalogGridProps> = ({
   onToggleAllergen,
   onShowInfo,
 }) => {
+  const { t } = useLanguage();
   return (
     <View style={styles.container}>
-      <Text style={styles.catalogSubtitle}>
-        Ketuk untuk menambahkan atau mengaktifkan alergen ke profil:
-      </Text>
+      <Text style={styles.catalogSubtitle}>{t("profile.catalogHint")}</Text>
 
       <View style={styles.optionsList}>
         {STANDARD_ALLERGENS.map((allergen) => {
           const isSelected = activeAllergens.some(
-            (a) => a.toLowerCase() === allergen.id.toLowerCase()
+            (a) => a.toLowerCase() === allergen.id.toLowerCase(),
           );
 
           return (
@@ -40,9 +40,19 @@ export const AllergenCatalogGrid: React.FC<AllergenCatalogGridProps> = ({
                 activeOpacity={0.7}
               >
                 {isSelected && (
-                  <Feather name="check" size={16} color="#166534" style={styles.checkIcon} />
+                  <Feather
+                    name="check"
+                    size={16}
+                    color="#166534"
+                    style={styles.checkIcon}
+                  />
                 )}
-                <Text style={[styles.optionName, isSelected && styles.optionNameSelected]}>
+                <Text
+                  style={[
+                    styles.optionName,
+                    isSelected && styles.optionNameSelected,
+                  ]}
+                >
                   {allergen.name}
                 </Text>
               </TouchableOpacity>
@@ -51,9 +61,13 @@ export const AllergenCatalogGrid: React.FC<AllergenCatalogGridProps> = ({
                 style={styles.infoBtn}
                 onPress={() => onShowInfo(allergen)}
                 hitSlop={8}
-                accessibilityLabel={'Info ' + allergen.name}
+                accessibilityLabel={`${t("common.info")} ${allergen.name}`}
               >
-                <Feather name="help-circle" size={17} color={colors.textMuted} />
+                <Feather
+                  name="help-circle"
+                  size={17}
+                  color={colors.textMuted}
+                />
               </TouchableOpacity>
             </View>
           );
@@ -76,22 +90,22 @@ const styles = StyleSheet.create({
   },
   optionRow: {
     minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.sm,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     paddingRight: spacing.xs,
   },
   optionRowSelected: {
-    backgroundColor: '#DCFCE7',
-    borderColor: '#86EFAC',
+    backgroundColor: "#DCFCE7",
+    borderColor: "#86EFAC",
   },
   pressTarget: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: spacing.md,
     gap: spacing.sm,
   },
@@ -103,12 +117,12 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   optionNameSelected: {
-    color: '#166534',
+    color: "#166534",
   },
   infoBtn: {
     width: 44,
     height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

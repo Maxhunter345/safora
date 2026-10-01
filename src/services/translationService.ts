@@ -1,196 +1,395 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
-export type SupportedLanguage = 'id' | 'en';
+export type SupportedLanguage = "id" | "en";
 
-const CACHE_STORAGE_KEY = '@safora_translation_cache_v1';
+const CACHE_STORAGE_KEY = "@safora_translation_cache_v1";
 
 // Base dictionary for instant zero-latency UI rendering
 const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
   id: {
     // Navigation & Tabs
-    'tab.scanner': 'Scanner',
-    'tab.history': 'Histori',
-    'tab.profile': 'Profil',
-    'tab.settings': 'Pengaturan',
+    "tab.scanner": "Scanner",
+    "tab.history": "Histori",
+    "tab.profile": "Profil",
+    "tab.settings": "Pengaturan",
 
     // Dashboard
-    'dashboard.greeting': 'Hi, ',
-    'dashboard.scanProduct': 'Scan Produk',
-    'dashboard.recentScans': 'Pemindaian Terbaru',
-    'dashboard.viewHistory': 'Lihat Histori',
-    'dashboard.risk.safe': 'AMAN',
-    'dashboard.risk.warning': 'PERINGATAN',
-    'dashboard.risk.danger': 'BAHAYA',
+    "dashboard.greeting": "Hi, ",
+    "dashboard.scanProduct": "Scan Produk",
+    "dashboard.recentScans": "Pemindaian Terbaru",
+    "dashboard.viewHistory": "Lihat Histori",
+    "dashboard.risk.safe": "AMAN",
+    "dashboard.risk.warning": "PERINGATAN",
+    "dashboard.risk.danger": "BAHAYA",
 
     // Scanner
-    'scanner.title': 'Arahkan kamera ke label komposisi',
-    'scanner.subtitle': 'Pastikan teks terlihat jelas dan terang',
-    'scanner.manualInput': 'Input Manual Komposisi',
-    'scanner.processing': 'Memproses teks label...',
-    'scanner.cancel': 'Batal',
-    'scanner.scanNow': 'Scan Sekarang',
-    'scanner.ready': 'Siap',
-    'scanner.torch': 'Nyalakan lampu',
-    'scanner.cameraPermission': 'Izinkan akses kamera untuk memindai komposisi makanan.',
-    'scanner.grantPermission': 'Izinkan Kamera',
-    'scanner.cameraUnavailable': 'Kamera tidak tersedia. Gunakan input manual pada perangkat ini.',
-    'scanner.captureFailed': 'Foto gagal diambil. Coba lagi.',
-    'scanner.ocrErrorTitle': 'Teks Tidak Terbaca',
-    'scanner.noText': 'Tidak ada teks yang terdeteksi. Dekatkan kamera dan pastikan label terang.',
-    'scanner.ocrFailed': 'Gagal membaca label. Silakan foto ulang.',
-    'scanner.nativeBuildRequired': 'Google ML Kit memerlukan development build aplikasi. OCR tidak tersedia di Expo Go.',
-    'scanner.headingMissingTitle': 'Komposisi Tidak Ditemukan',
-    'scanner.headingMissing': 'Judul komposisi tidak terdeteksi. Foto ulang bagian daftar bahan, atau analisis semua teks yang terbaca.',
-    'scanner.retake': 'Foto Ulang',
-    'scanner.analyzeAll': 'Analisis Teks',
+    "scanner.title": "Arahkan kamera ke label komposisi",
+    "scanner.subtitle": "Pastikan teks terlihat jelas dan terang",
+    "scanner.manualInput": "Input Manual Komposisi",
+    "scanner.processing": "Memproses teks label...",
+    "scanner.cancel": "Batal",
+    "scanner.scanNow": "Scan Sekarang",
+    "scanner.ready": "Siap",
+    "scanner.torch": "Nyalakan lampu",
+    "scanner.cameraPermission":
+      "Izinkan akses kamera untuk memindai komposisi makanan.",
+    "scanner.grantPermission": "Izinkan Kamera",
+    "scanner.cameraUnavailable":
+      "Kamera tidak tersedia. Gunakan input manual pada perangkat ini.",
+    "scanner.captureFailed": "Foto gagal diambil. Coba lagi.",
+    "scanner.ocrErrorTitle": "Teks Tidak Terbaca",
+    "scanner.noText":
+      "Tidak ada teks yang terdeteksi. Dekatkan kamera dan pastikan label terang.",
+    "scanner.ocrFailed": "Gagal membaca label. Silakan foto ulang.",
+    "scanner.nativeBuildRequired":
+      "Google ML Kit memerlukan development build aplikasi. OCR tidak tersedia di Expo Go.",
+    "scanner.headingMissingTitle": "Komposisi Tidak Ditemukan",
+    "scanner.headingMissing":
+      "Judul komposisi tidak terdeteksi. Foto ulang bagian daftar bahan, atau analisis semua teks yang terbaca.",
+    "scanner.retake": "Foto Ulang",
+    "scanner.analyzeAll": "Analisis Teks",
 
     // Result
-    'result.title': 'Hasil Evaluasi Keamanan',
-    'result.safeTitle': 'Produk Aman Dikonsumsi',
-    'result.safeSubtitle': 'Tidak ditemukan bahan yang memicu alergi Anda.',
-    'result.warningTitle': 'Perhatian: Ada Bahan Waspada',
-    'result.dangerTitle': 'BAHAYA: Mengandung Alergen Anda!',
-    'result.matchedAllergens': 'Alergen Terdeteksi',
-    'result.safeIngredients': 'Bahan Aman',
-    'result.rawText': 'Teks Komposisi Asli',
-    'result.back': 'Kembali',
+    "result.title": "Hasil Evaluasi Keamanan",
+    "result.safeTitle": "Produk Aman Dikonsumsi",
+    "result.safeSubtitle": "Tidak ditemukan bahan yang memicu alergi Anda.",
+    "result.warningTitle": "Perhatian: Ada Bahan Waspada",
+    "result.dangerTitle": "BAHAYA: Mengandung Alergen Anda!",
+    "result.dangerSubtitle": "Alergen berbahaya terdeteksi untuk",
+    "result.warningBannerTitle": "PERINGATAN",
+    "result.warningSubtitle":
+      "Ditemukan kemungkinan jejak alergen atau kontaminasi silang fasilitas.",
+    "result.safeBannerTitle": "AMAN DIKONSUMSI",
+    "result.safeBannerSubtitle": "Tidak ditemukan alergen yang cocok untuk",
+    "result.matchedAllergens": "Alergen Terdeteksi",
+    "result.safeIngredients": "Bahan Aman",
+    "result.rawText": "Teks Komposisi Asli",
+    "result.back": "Kembali",
 
     // History
-    'history.title': 'Scan History',
-    'history.clearLog': 'Hapus Histori',
-    'history.filter.all': 'Semua',
-    'history.filter.danger': 'Bahaya',
-    'history.filter.warning': 'Waspada',
-    'history.filter.safe': 'Aman',
-    'history.empty': 'Belum ada riwayat pemindaian',
-    'history.clearConfirmTitle': 'Hapus Semua Riwayat',
-    'history.clearConfirmMsg': 'Apakah Anda yakin ingin menghapus seluruh catatan riwayat scan?',
+    "history.title": "Scan History",
+    "history.clearLog": "Hapus Histori",
+    "history.filter.all": "Semua",
+    "history.filter.danger": "Bahaya",
+    "history.filter.warning": "Waspada",
+    "history.filter.safe": "Aman",
+    "history.empty": "Belum ada riwayat pemindaian",
+    "history.clearConfirmTitle": "Hapus Semua Riwayat",
+    "history.clearConfirmMsg":
+      "Apakah Anda yakin ingin menghapus seluruh catatan riwayat scan?",
+    "history.emptyHint":
+      "Arahkan kamera ke kemasan makanan atau gunakan input manual untuk memeriksa alergen.",
+    "history.emptyFiltered": "Tidak ada produk dengan kategori",
+    "history.safeNotice": "Tidak ditemukan alergen berbahaya untuk profil ini",
+    "history.viewDetails": "Lihat Detail Analisis",
+    "history.delete": "Hapus riwayat",
 
     // Profile
-    'profile.title': 'Profile & Settings',
-    'profile.swipeToDelete': 'Geser untuk hapus',
-    'profile.addCustom': 'Tambah Alergen Kustom / Langka',
-    'profile.addCustomPlaceholder': 'Contoh: mustard, stroberi...',
-    'profile.add': 'Tambah',
-    'profile.catalogTitle': 'Katalog Alergen Populer',
-    'profile.logout': 'Keluar',
-    'profile.logoutConfirm': 'Apakah Anda yakin ingin keluar dari akun?',
+    "profile.title": "Profil & Pengaturan",
+    "profile.swipeToDelete": "Geser untuk hapus",
+    "profile.addCustom": "Tambah Alergen Kustom / Langka",
+    "profile.addCustomPlaceholder": "Contoh: mustard, stroberi...",
+    "profile.add": "Tambah",
+    "profile.catalogTitle": "Katalog Alergen Populer",
+    "profile.logout": "Keluar",
+    "profile.logoutConfirm": "Apakah Anda yakin ingin keluar dari akun?",
+    "profile.profiles": "Profil",
+    "profile.allergen": "Alergen",
+    "profile.allergens": "Alergen",
+    "profile.createFirst": "Buat Profil",
+    "profile.addMember": "Tambah anggota",
+    "profile.add": "Tambah",
+    "profile.member": "Anggota",
+    "profile.active": "Aktif",
+    "profile.customAllergen": "Tambah Alergen Kustom / Langka",
+    "profile.customPlaceholder": "Contoh: mustard, stroberi...",
+    "profile.registeredAllergens": "Alergen Terdaftar:",
+    "profile.noProfile":
+      "Belum ada profil alergen. Buat profil untuk mulai menambahkan alergen.",
+    "profile.createNew": "+ Buat Profil Baru",
+    "profile.noAllergens": "Belum ada alergen yang ditambahkan ke profil ini.",
+    "profile.popularAllergens": "Pilih dari Alergen Populer:",
+    "profile.noProfileTitle": "Belum Ada Profil",
+    "profile.noProfileMessage":
+      "Silakan buat profil terlebih dahulu sebelum menambahkan alergen.",
+    "profile.loadFailed": "Gagal memuat data dari Open Food Facts",
+    "profile.editMember": "Edit Profil Anggota",
+    "profile.memberName": "Nama Anggota",
+    "profile.memberNamePlaceholder": "Misal: Adik Noah, Sarah",
+    "profile.relationship": "Hubungan",
+    "profile.catalogHint":
+      "Ketuk untuk menambahkan atau mengaktifkan alergen ke profil:",
+    "allergen.peanut.description":
+      "Salah satu alergen paling parah. Sering tersembunyi dalam makanan panggang, saus, dan masakan Asia.",
+    "allergen.treenut.description":
+      "Umumnya ditemukan dalam sereal, energy bar, pesto, dan produk gula-gula.",
+    "allergen.dairy.description":
+      "Mencakup laktosa, kasein, dan protein whey yang sering digunakan sebagai pengental.",
+    "allergen.gluten.description":
+      "Penting diperhatikan bagi penderita penyakit Celiac dan sensitivitas gluten non-Celiac.",
+    "allergen.egg.description":
+      "Banyak digunakan sebagai pengikat dalam pasta, makanan panggang, saus, dan vaksin.",
+    "allergen.soy.description":
+      "Pengemulsi yang umum, seperti lesitin kedelai, serta bahan pengisi dalam makanan olahan.",
+    "allergen.fish.description":
+      "Protein ikan dapat memicu reaksi alergi melalui udara atau kontak langsung.",
+    "allergen.shellfish.description":
+      "Protein tropomiosin dapat menyebabkan reaksi parah bahkan dalam jumlah sangat kecil.",
+    "allergen.sesame.description":
+      "Alergen utama ke-9 yang ditetapkan secara federal. Ditemukan pada roti dan hummus.",
+    "allergen.sulfite.description":
+      "Pengawet yang terdapat dalam buah kering, anggur, cuka, dan makanan acar.",
 
     // Settings
-    'settings.title': 'Pengaturan',
-    'settings.languageSection': 'Bahasa / Language',
-    'settings.accountSection': 'Informasi Akun',
-    'settings.displayName': 'Nama Tampilan',
-    'settings.email': 'Alamat Email',
-    'settings.currentPassword': 'Password Saat Ini',
-    'settings.newPassword': 'Password Baru (Opsional)',
-    'settings.saveChanges': 'Simpan Perubahan',
-    'settings.savedSuccess': 'Perubahan berhasil disimpan!',
-    'settings.appInfo': 'Tentang Aplikasi',
-    'settings.appVersion': 'Versi Aplikasi',
-    'settings.appMode': 'Status Akun',
-    'settings.guestMode': 'Mode Tamu (Offline)',
-    'settings.cloudAccount': 'Akun Terhubung (Firebase)',
+    "settings.title": "Pengaturan",
+    "settings.languageSection": "Bahasa / Language",
+    "settings.accountSection": "Informasi Akun",
+    "settings.displayName": "Nama Tampilan",
+    "settings.email": "Alamat Email",
+    "settings.currentPassword": "Password Saat Ini",
+    "settings.newPassword": "Password Baru (Opsional)",
+    "settings.saveChanges": "Simpan Perubahan",
+    "settings.savedSuccess": "Perubahan berhasil disimpan!",
+    "settings.appInfo": "Tentang Aplikasi",
+    "settings.appVersion": "Versi Aplikasi",
+    "settings.appMode": "Status Akun",
+    "settings.guestMode": "Mode Tamu (Offline)",
+    "settings.cloudAccount": "Akun Terhubung (Firebase)",
+    "settings.warning": "Perhatian",
+    "settings.nameRequired": "Nama tidak boleh kosong.",
+    "settings.passwordRequired":
+      "Masukkan password saat ini untuk mengonfirmasi perubahan akun.",
+    "settings.updateFailed": "Gagal Menyimpan",
+    "settings.updateError": "Terjadi kesalahan saat memperbarui akun.",
+    "settings.indonesian": "Bahasa Indonesia",
+    "settings.default": "Standar (Default)",
+    "settings.international": "Internasional",
+    "settings.displayNamePlaceholder": "Contoh: Murni",
+    "settings.localOffline": "Lokal / Siap Offline",
+    "settings.firebaseSync": "Sinkronisasi Cloud Firebase",
+    "settings.editAccount": "Edit Akun",
+    "settings.fullName": "Nama Lengkap",
+    "settings.fullNamePlaceholder": "Nama lengkap",
 
     // Common
-    'common.cancel': 'Batal',
-    'common.save': 'Simpan',
-    'common.delete': 'Hapus',
-    'common.back': 'Kembali',
-    'common.guest': 'Tamu (Guest)',
+    "common.cancel": "Batal",
+    "common.save": "Simpan",
+    "common.delete": "Hapus",
+    "common.back": "Kembali",
+    "common.guest": "Tamu (Guest)",
+    "common.close": "Tutup",
+    "common.info": "Info",
+    "common.or": "ATAU",
+    "common.email": "Alamat Email",
+    "common.password": "Password",
+    "common.login": "Masuk",
+    "common.logout": "Keluar",
+    "common.getStarted": "Mulai",
+    "common.share": "Bagikan",
+    "common.scanAnother": "Scan Produk Lain",
+    "result.analysisResults": "Hasil Analisis",
+    "result.processedIn": "Diproses dalam",
+    "result.criticalAllergens": "Alergen Kritis Terdeteksi:",
+    "result.precautionaryAllergens": "Alergen yang Perlu Diwaspadai:",
+    "result.extractedText": "Teks Kemasan Terdeteksi",
+    "result.redDangerous": "Merah = Berbahaya",
+    "result.unmatchedIngredients": "Bahan Tidak Cocok",
+    "result.savedHistory": "Tersimpan di Histori Scan",
+    "result.ingredientsLabel": "Komposisi",
+    "allergen.hiddenDerivatives": "TURUNAN TERSEMBUNYI:",
+    "allergen.understood": "Mengerti",
   },
   en: {
     // Navigation & Tabs
-    'tab.scanner': 'Scanner',
-    'tab.history': 'History',
-    'tab.profile': 'Profile',
-    'tab.settings': 'Settings',
+    "tab.scanner": "Scanner",
+    "tab.history": "History",
+    "tab.profile": "Profile",
+    "tab.settings": "Settings",
 
     // Dashboard
-    'dashboard.greeting': 'Hi, ',
-    'dashboard.scanProduct': 'Scan Product',
-    'dashboard.recentScans': 'Recent Scans',
-    'dashboard.viewHistory': 'View History',
-    'dashboard.risk.safe': 'SAFE',
-    'dashboard.risk.warning': 'WARNING',
-    'dashboard.risk.danger': 'DANGER',
+    "dashboard.greeting": "Hi, ",
+    "dashboard.scanProduct": "Scan Product",
+    "dashboard.recentScans": "Recent Scans",
+    "dashboard.viewHistory": "View History",
+    "dashboard.risk.safe": "SAFE",
+    "dashboard.risk.warning": "WARNING",
+    "dashboard.risk.danger": "DANGER",
 
     // Scanner
-    'scanner.title': 'Point camera at ingredient label',
-    'scanner.subtitle': 'Ensure text is clear and well-lit',
-    'scanner.manualInput': 'Manual Ingredient Input',
-    'scanner.processing': 'Processing label text...',
-    'scanner.cancel': 'Cancel',
-    'scanner.scanNow': 'Scan Now',
-    'scanner.ready': 'Ready',
-    'scanner.torch': 'Turn on light',
-    'scanner.cameraPermission': 'Allow camera access to scan the ingredient label.',
-    'scanner.grantPermission': 'Allow Camera',
-    'scanner.cameraUnavailable': 'Camera unavailable. Use manual input on this device.',
-    'scanner.captureFailed': 'Could not take a photo. Please try again.',
-    'scanner.ocrErrorTitle': 'Text Not Recognized',
-    'scanner.noText': 'No text was detected. Move closer and improve the lighting.',
-    'scanner.ocrFailed': 'Could not read the label. Please retake the photo.',
-    'scanner.nativeBuildRequired': 'Google ML Kit requires a development build. OCR is unavailable in Expo Go.',
-    'scanner.headingMissingTitle': 'Ingredients Not Found',
-    'scanner.headingMissing': 'The ingredients heading was not detected. Retake the ingredient panel or analyze all recognized text.',
-    'scanner.retake': 'Retake',
-    'scanner.analyzeAll': 'Analyze Text',
+    "scanner.title": "Point camera at ingredient label",
+    "scanner.subtitle": "Ensure text is clear and well-lit",
+    "scanner.manualInput": "Manual Ingredient Input",
+    "scanner.processing": "Processing label text...",
+    "scanner.cancel": "Cancel",
+    "scanner.scanNow": "Scan Now",
+    "scanner.ready": "Ready",
+    "scanner.torch": "Turn on light",
+    "scanner.cameraPermission":
+      "Allow camera access to scan the ingredient label.",
+    "scanner.grantPermission": "Allow Camera",
+    "scanner.cameraUnavailable":
+      "Camera unavailable. Use manual input on this device.",
+    "scanner.captureFailed": "Could not take a photo. Please try again.",
+    "scanner.ocrErrorTitle": "Text Not Recognized",
+    "scanner.noText":
+      "No text was detected. Move closer and improve the lighting.",
+    "scanner.ocrFailed": "Could not read the label. Please retake the photo.",
+    "scanner.nativeBuildRequired":
+      "Google ML Kit requires a development build. OCR is unavailable in Expo Go.",
+    "scanner.headingMissingTitle": "Ingredients Not Found",
+    "scanner.headingMissing":
+      "The ingredients heading was not detected. Retake the ingredient panel or analyze all recognized text.",
+    "scanner.retake": "Retake",
+    "scanner.analyzeAll": "Analyze Text",
 
     // Result
-    'result.title': 'Safety Evaluation Result',
-    'result.safeTitle': 'Product is Safe to Consume',
-    'result.safeSubtitle': 'No matching allergens found for your profile.',
-    'result.warningTitle': 'Warning: Precautionary Ingredients Found',
-    'result.dangerTitle': 'DANGER: Contains Your Allergens!',
-    'result.matchedAllergens': 'Detected Allergens',
-    'result.safeIngredients': 'Safe Ingredients',
-    'result.rawText': 'Original Ingredients Text',
-    'result.back': 'Go Back',
+    "result.title": "Safety Evaluation Result",
+    "result.safeTitle": "Product is Safe to Consume",
+    "result.safeSubtitle": "No matching allergens found for your profile.",
+    "result.warningTitle": "Warning: Precautionary Ingredients Found",
+    "result.dangerTitle": "DANGER: Contains Your Allergens!",
+    "result.dangerSubtitle": "Dangerous allergen detected for",
+    "result.warningBannerTitle": "CAUTION ADVISED",
+    "result.warningSubtitle":
+      "Potential allergen traces or facility cross-contact detected.",
+    "result.safeBannerTitle": "SAFE TO CONSUME",
+    "result.safeBannerSubtitle": "No matching allergens found for",
+    "result.matchedAllergens": "Detected Allergens",
+    "result.safeIngredients": "Safe Ingredients",
+    "result.rawText": "Original Ingredients Text",
+    "result.back": "Go Back",
 
     // History
-    'history.title': 'Scan History',
-    'history.clearLog': 'Clear Log',
-    'history.filter.all': 'All',
-    'history.filter.danger': 'Danger',
-    'history.filter.warning': 'Warning',
-    'history.filter.safe': 'Safe',
-    'history.empty': 'No scan history recorded yet',
-    'history.clearConfirmTitle': 'Clear All History',
-    'history.clearConfirmMsg': 'Are you sure you want to clear all scan history records?',
+    "history.title": "Scan History",
+    "history.clearLog": "Clear Log",
+    "history.filter.all": "All",
+    "history.filter.danger": "Danger",
+    "history.filter.warning": "Warning",
+    "history.filter.safe": "Safe",
+    "history.empty": "No scan history recorded yet",
+    "history.clearConfirmTitle": "Clear All History",
+    "history.clearConfirmMsg":
+      "Are you sure you want to clear all scan history records?",
+    "history.emptyHint":
+      "Point the camera at food packaging or use manual input to check allergens.",
+    "history.emptyFiltered": "No products in category",
+    "history.safeNotice": "No harmful allergens found for this profile",
+    "history.viewDetails": "View Analysis Details",
+    "history.delete": "Delete history",
 
     // Profile
-    'profile.title': 'Profile & Settings',
-    'profile.swipeToDelete': 'Swipe to delete',
-    'profile.addCustom': 'Add Custom / Rare Allergen',
-    'profile.addCustomPlaceholder': 'e.g. mustard, strawberry...',
-    'profile.add': 'Add',
-    'profile.catalogTitle': 'Popular Allergen Catalog',
-    'profile.logout': 'Log Out',
-    'profile.logoutConfirm': 'Are you sure you want to log out?',
+    "profile.title": "Profile & Settings",
+    "profile.swipeToDelete": "Swipe to delete",
+    "profile.addCustom": "Add Custom / Rare Allergen",
+    "profile.addCustomPlaceholder": "e.g. mustard, strawberry...",
+    "profile.add": "Add",
+    "profile.catalogTitle": "Popular Allergen Catalog",
+    "profile.logout": "Log Out",
+    "profile.logoutConfirm": "Are you sure you want to log out?",
+    "profile.profiles": "Profiles",
+    "profile.allergen": "Allergen",
+    "profile.allergens": "Allergens",
+    "profile.createFirst": "Create Profile",
+    "profile.addMember": "Add member",
+    "profile.add": "Add",
+    "profile.member": "Member",
+    "profile.active": "Active",
+    "profile.customAllergen": "Add Custom / Rare Allergen",
+    "profile.customPlaceholder": "e.g. mustard, strawberry...",
+    "profile.registeredAllergens": "Registered Allergens:",
+    "profile.noProfile":
+      "No allergen profile yet. Create a profile to start adding allergens.",
+    "profile.createNew": "+ Create New Profile",
+    "profile.noAllergens": "No allergens have been added to this profile yet.",
+    "profile.popularAllergens": "Choose from Popular Allergens:",
+    "profile.noProfileTitle": "No Profile Yet",
+    "profile.noProfileMessage":
+      "Please create a profile before adding allergens.",
+    "profile.loadFailed": "Failed to load data from Open Food Facts",
+    "profile.editMember": "Edit Member Profile",
+    "profile.memberName": "Member Name",
+    "profile.memberNamePlaceholder": "e.g. Noah, Sarah",
+    "profile.relationship": "Relationship",
+    "profile.catalogHint": "Tap to add or enable an allergen for the profile:",
+    "allergen.peanut.description":
+      "One of the most severe allergens. Often hidden in baked goods, sauces, and Asian dishes.",
+    "allergen.treenut.description":
+      "Commonly found in cereals, energy bars, pestos, and confectionery.",
+    "allergen.dairy.description":
+      "Includes lactose, casein, and whey proteins commonly used as thickeners.",
+    "allergen.gluten.description":
+      "Critical for Celiac disease and non-celiac gluten sensitivity.",
+    "allergen.egg.description":
+      "Used extensively as binders in pasta, baked goods, dressings, and vaccines.",
+    "allergen.soy.description":
+      "Ubiquitous emulsifier, such as soy lecithin, and filler in processed foods.",
+    "allergen.fish.description":
+      "Fish proteins can trigger airborne or contact allergic reactions.",
+    "allergen.shellfish.description":
+      "Tropomyosin protein causes severe reactions even in trace amounts.",
+    "allergen.sesame.description":
+      "Recently designated as the 9th major federal allergen. Found in bakery buns and hummus.",
+    "allergen.sulfite.description":
+      "Preservative in dried fruits, wines, vinegar, and pickled foods.",
 
     // Settings
-    'settings.title': 'Settings',
-    'settings.languageSection': 'Language / Bahasa',
-    'settings.accountSection': 'Account Information',
-    'settings.displayName': 'Display Name',
-    'settings.email': 'Email Address',
-    'settings.currentPassword': 'Current Password',
-    'settings.newPassword': 'New Password (Optional)',
-    'settings.saveChanges': 'Save Changes',
-    'settings.savedSuccess': 'Changes saved successfully!',
-    'settings.appInfo': 'About App',
-    'settings.appVersion': 'App Version',
-    'settings.appMode': 'Account Status',
-    'settings.guestMode': 'Guest Mode (Offline)',
-    'settings.cloudAccount': 'Connected Account (Firebase)',
+    "settings.title": "Settings",
+    "settings.languageSection": "Language / Bahasa",
+    "settings.accountSection": "Account Information",
+    "settings.displayName": "Display Name",
+    "settings.email": "Email Address",
+    "settings.currentPassword": "Current Password",
+    "settings.newPassword": "New Password (Optional)",
+    "settings.saveChanges": "Save Changes",
+    "settings.savedSuccess": "Changes saved successfully!",
+    "settings.appInfo": "About App",
+    "settings.appVersion": "App Version",
+    "settings.appMode": "Account Status",
+    "settings.guestMode": "Guest Mode (Offline)",
+    "settings.cloudAccount": "Connected Account (Firebase)",
+    "settings.warning": "Warning",
+    "settings.nameRequired": "Name cannot be empty.",
+    "settings.passwordRequired":
+      "Enter your current password to confirm account changes.",
+    "settings.updateFailed": "Update Failed",
+    "settings.updateError": "An error occurred while updating the account.",
+    "settings.indonesian": "Bahasa Indonesia",
+    "settings.default": "Standard (Default)",
+    "settings.international": "International",
+    "settings.displayNamePlaceholder": "e.g. Murni",
+    "settings.localOffline": "Local / Offline Ready",
+    "settings.firebaseSync": "Firebase Cloud Sync",
+    "settings.editAccount": "Edit Account",
+    "settings.fullName": "Full Name",
+    "settings.fullNamePlaceholder": "Full name",
 
     // Common
-    'common.cancel': 'Cancel',
-    'common.save': 'Save',
-    'common.delete': 'Delete',
-    'common.back': 'Back',
-    'common.guest': 'Guest',
+    "common.cancel": "Cancel",
+    "common.save": "Save",
+    "common.delete": "Delete",
+    "common.back": "Back",
+    "common.guest": "Guest",
+    "common.close": "Close",
+    "common.info": "Info",
+    "common.or": "OR",
+    "common.email": "Email Address",
+    "common.password": "Password",
+    "common.login": "Log In",
+    "common.logout": "Log Out",
+    "common.getStarted": "Get Started",
+    "common.share": "Share",
+    "common.scanAnother": "Scan Another Product",
+    "result.analysisResults": "Analysis Results",
+    "result.processedIn": "Processed in",
+    "result.criticalAllergens": "Critical Allergens Identified:",
+    "result.precautionaryAllergens": "Precautionary Allergens:",
+    "result.extractedText": "Extracted Packaging Text",
+    "result.redDangerous": "Red = Dangerous",
+    "result.unmatchedIngredients": "Unmatched Ingredients",
+    "result.savedHistory": "Saved to Scan History",
+    "result.ingredientsLabel": "Ingredients",
+    "allergen.hiddenDerivatives": "HIDDEN DERIVATIVES:",
+    "allergen.understood": "Got it",
   },
 };
 
@@ -224,12 +423,15 @@ async function persistCache(): Promise<void> {
 /**
  * Synchronous dictionary lookup.
  */
-export function getStaticTranslation(key: string, lang: SupportedLanguage): string {
+export function getStaticTranslation(
+  key: string,
+  lang: SupportedLanguage,
+): string {
   const dict = BASE_DICTIONARY[lang];
   if (dict && dict[key]) {
     return dict[key];
   }
-  const fallbackDict = BASE_DICTIONARY['id'];
+  const fallbackDict = BASE_DICTIONARY["id"];
   return fallbackDict[key] || key;
 }
 
@@ -238,7 +440,7 @@ export function getStaticTranslation(key: string, lang: SupportedLanguage): stri
  */
 export async function translateDynamicText(
   text: string,
-  targetLang: SupportedLanguage
+  targetLang: SupportedLanguage,
 ): Promise<string> {
   if (!text || !text.trim()) return text;
   await loadCacheFromStorage();
@@ -250,7 +452,7 @@ export async function translateDynamicText(
 
   // Check if it's already in base dictionary
   const baseMatch = Object.entries(BASE_DICTIONARY[targetLang] || {}).find(
-    ([k]) => k.toLowerCase() === text.trim().toLowerCase()
+    ([k]) => k.toLowerCase() === text.trim().toLowerCase(),
   );
   if (baseMatch) {
     return baseMatch[1];
@@ -258,13 +460,18 @@ export async function translateDynamicText(
 
   try {
     const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${targetLang}&dt=t&q=${encodeURIComponent(
-      text.trim()
+      text.trim(),
     )}`;
     const response = await fetch(url);
     const data = await response.json();
 
-    if (Array.isArray(data) && Array.isArray(data[0]) && data[0][0] && data[0][0][0]) {
-      const translated = data[0].map((chunk: any) => chunk[0]).join('');
+    if (
+      Array.isArray(data) &&
+      Array.isArray(data[0]) &&
+      data[0][0] &&
+      data[0][0][0]
+    ) {
+      const translated = data[0].map((chunk: any) => chunk[0]).join("");
       runtimeCache[cacheKey] = translated;
       persistCache(); // asynchronously persist in background
       return translated;

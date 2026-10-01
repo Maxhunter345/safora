@@ -1,49 +1,56 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useState } from "react";
 import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  TouchableOpacity,
-  Alert,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+    Alert,
+    FlatList,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { colors, radii, spacing, typography } from '../constants/theme';
-import { useScanHistory } from '../hooks/useScanHistory';
-import { ScanHistoryRecord } from '../types/history';
-import { HistoryFilterPills, HistoryFilterType } from '../components/history/HistoryFilterPills';
-import { HistoryItemCard } from '../components/history/HistoryItemCard';
-import { useLanguage } from '../i18n/LanguageContext';
+import {
+    HistoryFilterPills,
+    HistoryFilterType,
+} from "../components/history/HistoryFilterPills";
+import { HistoryItemCard } from "../components/history/HistoryItemCard";
+import { colors, radii, spacing, typography } from "../constants/theme";
+import { useScanHistory } from "../hooks/useScanHistory";
+import { useLanguage } from "../i18n/LanguageContext";
+import { ScanHistoryRecord } from "../types/history";
 
 export interface HistoryScreenProps {
   onSelectRecord?: (record: ScanHistoryRecord) => void;
 }
 
-export const HistoryScreen: React.FC<HistoryScreenProps> = ({ onSelectRecord }) => {
+export const HistoryScreen: React.FC<HistoryScreenProps> = ({
+  onSelectRecord,
+}) => {
   const { history, deleteRecord, clearAll } = useScanHistory();
   const { t } = useLanguage();
-  const [filterRisk, setFilterRisk] = useState<HistoryFilterType>('ALL');
+  const [filterRisk, setFilterRisk] = useState<HistoryFilterType>("ALL");
 
   const filteredHistory = useMemo(() => {
-    if (filterRisk === 'ALL') return history;
+    if (filterRisk === "ALL") return history;
     return history.filter((item) => item.result.overallRisk === filterRisk);
   }, [history, filterRisk]);
 
   const counts = useMemo(
     () => ({
       ALL: history.length,
-      DANGER: history.filter((item) => item.result.overallRisk === 'DANGER').length,
-      WARNING: history.filter((item) => item.result.overallRisk === 'WARNING').length,
-      SAFE: history.filter((item) => item.result.overallRisk === 'SAFE').length,
+      DANGER: history.filter((item) => item.result.overallRisk === "DANGER")
+        .length,
+      WARNING: history.filter((item) => item.result.overallRisk === "WARNING")
+        .length,
+      SAFE: history.filter((item) => item.result.overallRisk === "SAFE").length,
     }),
-    [history]
+    [history],
   );
 
   const handleClearAll = () => {
-    Alert.alert(t('history.clearConfirmTitle'), t('history.clearConfirmMsg'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('common.delete'), style: 'destructive', onPress: clearAll },
+    Alert.alert(t("history.clearConfirmTitle"), t("history.clearConfirmMsg"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("common.delete"), style: "destructive", onPress: clearAll },
     ]);
   };
 
@@ -53,12 +60,16 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ onSelectRecord }) 
         {/* Unified Header */}
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>{t('history.title')}</Text>
+            <Text style={styles.title}>{t("history.title")}</Text>
           </View>
 
           {history.length > 0 && (
-            <TouchableOpacity onPress={handleClearAll} style={styles.clearBtn} hitSlop={8}>
-              <Text style={styles.clearText}>{t('history.clearLog')}</Text>
+            <TouchableOpacity
+              onPress={handleClearAll}
+              style={styles.clearBtn}
+              hitSlop={8}
+            >
+              <Text style={styles.clearText}>{t("history.clearLog")}</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -86,11 +97,11 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ onSelectRecord }) 
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <Text style={styles.emptyIcon}>📋</Text>
-              <Text style={styles.emptyTitle}>{t('history.empty')}</Text>
+              <Text style={styles.emptyTitle}>{t("history.empty")}</Text>
               <Text style={styles.emptySubtitle}>
-                {filterRisk === 'ALL'
-                  ? 'Arahkan kamera ke kemasan makanan atau gunakan input manual untuk memeriksa alergen.'
-                  : 'Tidak ada produk dengan kategori ' + filterRisk + '.'}
+                {filterRisk === "ALL"
+                  ? t("history.emptyHint")
+                  : `${t("history.emptyFiltered")} ${t(`history.filter.${filterRisk.toLowerCase()}`)}.`}
               </Text>
             </View>
           }
@@ -103,7 +114,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({ onSelectRecord }) 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
   },
   container: {
     flex: 1,
@@ -111,9 +122,9 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
     marginBottom: spacing.xs,
   },
   title: {
@@ -127,13 +138,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: radii.sm,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: "#F1F5F9",
     borderWidth: 1,
     borderColor: colors.border,
   },
   clearText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: "700",
     color: colors.danger,
   },
   listContent: {
@@ -141,8 +152,8 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   emptyContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     paddingVertical: 60,
     paddingHorizontal: spacing.xl,
   },
@@ -152,12 +163,12 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     ...typography.titleSection,
-    textAlign: 'center',
+    textAlign: "center",
     marginBottom: spacing.xs,
   },
   emptySubtitle: {
     ...typography.subtitle,
-    textAlign: 'center',
+    textAlign: "center",
     lineHeight: 19,
   },
 });
