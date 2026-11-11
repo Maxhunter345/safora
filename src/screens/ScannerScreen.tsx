@@ -17,6 +17,7 @@ import { radii, spacing, typography } from '../constants/theme';
 import { useLanguage } from '../i18n/LanguageContext';
 import { ManualInputModal } from '../components/scanner/ManualInputModal';
 import { recognizeTextFromImage } from '../services/ocrService';
+import { hapticService } from '../services/hapticService';
 
 export interface ScannerScreenProps {
   onScanComplete: (extractedText: string, sourceType: 'CAMERA_OCR' | 'MANUAL_INPUT') => void;
@@ -37,6 +38,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({ onScanComplete, on
 
   const handleCaptureOCR = async () => {
     if (!cameraReady || !cameraRef.current || isProcessingOCR) return;
+    hapticService.impact();
     setIsProcessingOCR(true);
     try {
       const photo = await cameraRef.current.takePictureAsync({ quality: 0.9 });

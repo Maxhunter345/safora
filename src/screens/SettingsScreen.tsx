@@ -8,6 +8,7 @@ import {
     Platform,
     ScrollView,
     StyleSheet,
+    Switch,
     Text,
     TextInput,
     TouchableOpacity,
@@ -25,6 +26,8 @@ import { useAuth } from "../hooks/useAuth";
 import { useProfiles } from "../hooks/useProfiles";
 import { useLanguage } from "../i18n/LanguageContext";
 import { updateAccountCredentials } from "../services/authService";
+import { biometricService } from "../services/biometricService";
+import { hapticService } from "../services/hapticService";
 
 export const SettingsScreen: React.FC = () => {
   const router = useRouter();
@@ -40,6 +43,49 @@ export const SettingsScreen: React.FC = () => {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+
+  // Biometric states
+  const [isBiometricEnabled, setIsBiometricEnabled] = useState(false);
+  const [biometricType, setBiometricType] = useState<string>("");
+
+  React.useEffect(() => {
+    async function loadBiometrics() {
+      const enabled = await biometricService.isLockEnabled();
+      setIsBiometricEnabled(enabled);
+      const caps = await biometricService.getCapabilities();
+      if (caps.hasHardware) {
+        setBiometricType(caps.typeName);
+      }
+    }
+    loadBiometrics();
+  }, []);
+
+  const handleToggleBiometric = async (value: boolean) => {
+    hapticService.selection();
+    if (value) {
+      const caps = await biometricService.getCapabilities();
+      if (!caps.hasHardware || !caps.isEnrolled) {
+        Alert.alert(t("settings.warning"), t("settings.biometricUnavailable"));
+        return;
+      }
+      const success = await biometricService.authenticate(
+        t("settings.biometricPrompt")
+      );
+      if (success) {
+        await biometricService.setLockEnabled(true);
+        setIsBiometricEnabled(true);
+        hapticService.success();
+        Alert.alert(t("settings.biometricLock"), t("settings.biometricEnabled"));
+      } else {
+        hapticService.warning();
+      }
+    } else {
+      await biometricService.setLockEnabled(false);
+      setIsBiometricEnabled(false);
+      hapticService.selection();
+      Alert.alert(t("settings.biometricLock"), t("settings.biometricDisabled"));
+    }
+  };
 
   const handleSaveAccount = async () => {
     if (!name.trim()) {
@@ -287,7 +333,36 @@ export const SettingsScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
 
-          {/* Section 3: App Information */}
+          {/* Section: Security & Privacy */}
+          <Text style={[styles.sectionHeader, { marginTop: spacing.xl }]}>
+            {t("settings.securitySection")}
+          </Text>
+          <View style={styles.accountCard}>
+            <View style={styles.biometricRow}>
+              <View style={styles.biometricInfo}>
+                <View style={styles.biometricIconBadge}>
+                  <Feather name="shield" size={18} color={colors.primary} />
+                </View>
+                <View style={styles.biometricTextWrap}>
+                  <Text style={styles.biometricTitle}>
+                    {t("settings.biometricLock")}
+                  </Text>
+                  <Text style={styles.biometricSub}>
+                    {biometricType ? `${biometricType} • ` : ""}
+                    {t("settings.biometricDesc")}
+                  </Text>
+                </View>
+              </View>
+              <Switch
+                value={isBiometricEnabled}
+                onValueChange={handleToggleBiometric}
+                trackColor={{ false: "#CBD5E1", true: colors.primaryLight }}
+                thumbColor={isBiometricEnabled ? colors.primary : "#F1F5F9"}
+              />
+            </View>
+          </View>
+
+          {/* Section: App Information */}
           <Text style={[styles.sectionHeader, { marginTop: spacing.xl }]}>
             {t("settings.appInfo")}
           </Text>
@@ -506,5 +581,39 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: "#F1F5F9",
     marginVertical: 4,
+  },
+  biometricRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  biometricInfo: {
+    flexDirection: "row",
+    alignItems: "center",
+    flex: 1,
+    marginRight: spacing.md,
+  },
+  biometricIconBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.sm,
+    backgroundColor: colors.primaryLight,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: spacing.md,
+  },
+  biometricTextWrap: {
+    flex: 1,
+  },
+  biometricTitle: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.textPrimary,
+  },
+  biometricSub: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 2,
+    lineHeight: 16,
   },
 });

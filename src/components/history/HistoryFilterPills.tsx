@@ -10,6 +10,7 @@ import {
 import { colors, radii, spacing, typography } from "../../constants/theme";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { RiskLevel } from "../../types/allergen";
+import { hapticService } from "../../services/hapticService";
 
 export type HistoryFilterType = "ALL" | RiskLevel;
 
@@ -53,7 +54,10 @@ export const HistoryFilterPills: React.FC<HistoryFilterPillsProps> = ({
           <TouchableOpacity
             key={item.key}
             style={[styles.pill, isSelected && styles.pillActive]}
-            onPress={() => onSelectFilter(item.key)}
+            onPress={() => {
+              hapticService.selection();
+              onSelectFilter(item.key);
+            }}
             activeOpacity={0.8}
           >
             <Text

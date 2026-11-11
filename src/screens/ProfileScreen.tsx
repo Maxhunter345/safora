@@ -25,6 +25,7 @@ import { AllergenSwipeRow } from "../components/profile/AllergenSwipeRow";
 import { ProfileAccountCard } from "../components/profile/ProfileAccountCard";
 import { ProfileEditorModal } from "../components/profile/ProfileEditorModal";
 import { SubProfileSelector } from "../components/profile/SubProfileSelector";
+import { biometricService } from "../services/biometricService";
 
 export const ProfileScreen: React.FC = () => {
   const router = useRouter();
@@ -107,13 +108,23 @@ export const ProfileScreen: React.FC = () => {
     router.push("/settings");
   };
 
-  const handleOpenProfileEditor = (profile: SubProfile) => {
+  const checkBiometricBeforeAction = async (): Promise<boolean> => {
+    const isEnabled = await biometricService.isLockEnabled();
+    if (!isEnabled) return true;
+    return await biometricService.authenticate(t("settings.biometricPrompt"));
+  };
+
+  const handleOpenProfileEditor = async (profile: SubProfile) => {
+    const allowed = await checkBiometricBeforeAction();
+    if (!allowed) return;
     setEditorMode("profile");
     setProfileDraft(profile);
     setEditorModalVisible(true);
   };
 
-  const handleOpenAddProfile = () => {
+  const handleOpenAddProfile = async () => {
+    const allowed = await checkBiometricBeforeAction();
+    if (!allowed) return;
     setEditorMode("profile");
     setProfileDraft({
       id: "",

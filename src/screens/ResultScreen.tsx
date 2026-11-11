@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import {
     ScrollView,
     Share,
@@ -19,6 +19,7 @@ import {
 } from "../constants/theme";
 import { useLanguage } from "../i18n/LanguageContext";
 import { AllergenAnalysisResult } from "../types/allergen";
+import { hapticService } from "../services/hapticService";
 
 export interface ResultScreenProps {
   result: AllergenAnalysisResult;
@@ -35,6 +36,16 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
 }) => {
   const { t } = useLanguage();
   const isDanger = result.overallRisk === "DANGER";
+
+  useEffect(() => {
+    if (result.overallRisk === "DANGER") {
+      hapticService.danger();
+    } else if (result.overallRisk === "WARNING") {
+      hapticService.warning();
+    } else {
+      hapticService.success();
+    }
+  }, [result.overallRisk]);
 
   const handleShare = () => {
     Share.share({

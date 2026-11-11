@@ -102,7 +102,6 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "profile.allergens": "Alergen",
     "profile.createFirst": "Buat Profil",
     "profile.addMember": "Tambah anggota",
-    "profile.add": "Tambah",
     "profile.member": "Anggota",
     "profile.active": "Aktif",
     "profile.customAllergen": "Tambah Alergen Kustom / Langka",
@@ -174,6 +173,13 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "settings.editAccount": "Edit Akun",
     "settings.fullName": "Nama Lengkap",
     "settings.fullNamePlaceholder": "Nama lengkap",
+    "settings.securitySection": "Keamanan & Privasi",
+    "settings.biometricLock": "Kunci Biometrik",
+    "settings.biometricDesc": "Lindungi profil alergi keluarga dengan sidik jari atau pengenalan wajah.",
+    "settings.biometricUnavailable": "Sensor biometrik tidak tersedia atau belum didaftarkan di HP ini.",
+    "settings.biometricPrompt": "Pindai sidik jari atau wajah untuk verifikasi keamanan.",
+    "settings.biometricEnabled": "Kunci biometrik berhasil diaktifkan.",
+    "settings.biometricDisabled": "Kunci biometrik dinonaktifkan.",
 
     // Common
     "common.cancel": "Batal",
@@ -299,7 +305,6 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "profile.allergens": "Allergens",
     "profile.createFirst": "Create Profile",
     "profile.addMember": "Add member",
-    "profile.add": "Add",
     "profile.member": "Member",
     "profile.active": "Active",
     "profile.customAllergen": "Add Custom / Rare Allergen",
@@ -370,6 +375,13 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "settings.editAccount": "Edit Account",
     "settings.fullName": "Full Name",
     "settings.fullNamePlaceholder": "Full name",
+    "settings.securitySection": "Security & Privacy",
+    "settings.biometricLock": "Biometric Lock",
+    "settings.biometricDesc": "Protect family allergy profiles with fingerprint or facial recognition.",
+    "settings.biometricUnavailable": "Biometric hardware is unavailable or not enrolled on this device.",
+    "settings.biometricPrompt": "Scan your fingerprint or face to authenticate.",
+    "settings.biometricEnabled": "Biometric lock has been enabled.",
+    "settings.biometricDisabled": "Biometric lock has been disabled.",
 
     // Common
     "common.cancel": "Cancel",

@@ -10,6 +10,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { LanguageProvider } from '@/src/i18n/LanguageContext';
 import { AuthProvider, useAuth } from '@/src/hooks/useAuth';
 import { ProfileProvider } from '@/src/hooks/useProfiles';
+import { OfflineBanner } from '@/src/components/common/OfflineBanner';
 
 export const unstable_settings = {
   initialRouteName: 'welcome',
@@ -66,6 +67,7 @@ export default function RootLayout() {
             <AuthProvider>
               <ProfileProvider>
                 <RootNavigation />
+                <OfflineBanner />
                 <StatusBar style="auto" />
               </ProfileProvider>
             </AuthProvider>
