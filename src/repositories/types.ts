@@ -8,19 +8,19 @@ import { SubProfile } from '../types/profile';
  */
 export interface IHistoryRepository {
   /** Get in-memory cached scan history for instant synchronous render */
-  getCached(): ScanHistoryRecord[];
+  getCached(userId?: string): ScanHistoryRecord[];
 
   /** Fetch all scan records from persistence */
-  getAll(): Promise<ScanHistoryRecord[]>;
+  getAll(userId?: string): Promise<ScanHistoryRecord[]>;
 
   /** Add a new scan record to persistence */
   addRecord(record: ScanHistoryRecord): Promise<void>;
 
   /** Delete a specific scan record by id */
-  deleteRecord(id: string): Promise<void>;
+  deleteRecord(id: string, userId?: string): Promise<void>;
 
   /** Clear all history records */
-  clearAll(): Promise<void>;
+  clearAll(userId?: string): Promise<void>;
 }
 
 /**

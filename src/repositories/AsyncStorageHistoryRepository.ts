@@ -2,138 +2,74 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { IHistoryRepository } from './types';
 import { ScanHistoryRecord } from '../types/history';
 
-const STORAGE_KEY = '@safora_scan_history';
-
-// Initial pre-seeded historical scans for demonstration
-const INITIAL_HISTORY: ScanHistoryRecord[] = [
-  {
-    id: 'hist-1',
-    profileId: 'sub-child',
-    profileName: 'Leo (Son)',
-    productName: 'Peanut Butter Cookies',
-    timestamp: Date.now() - 1000 * 60 * 30, // 30 mins ago
-    result: {
-      overallRisk: 'DANGER',
-      rawText: 'INGREDIENTS: Enriched wheat flour, sugar, roasted peanuts, vegetable oil, eggs, whey (milk), salt.',
-      matchedAllergens: [
-        {
-          allergenId: 'peanut',
-          allergenName: 'Peanuts',
-          matchedWord: 'peanuts',
-          isDerivative: false,
-          isPrecautionary: false,
-          severity: 'HIGH',
-        },
-        {
-          allergenId: 'dairy',
-          allergenName: 'Milk & Dairy',
-          matchedWord: 'whey',
-          isDerivative: true,
-          isPrecautionary: false,
-          severity: 'HIGH',
-        },
-      ],
-      safeIngredients: ['Enriched wheat flour', 'sugar', 'vegetable oil', 'salt'],
-      highlightedTokens: [],
-      executionTimeMs: 32,
-      timestamp: Date.now() - 1000 * 60 * 30,
-      sourceType: 'CAMERA_OCR',
-    },
-  },
-  {
-    id: 'hist-2',
-    profileId: 'sub-self',
-    profileName: 'Self',
-    productName: 'Organic Tortilla Corn Chips',
-    timestamp: Date.now() - 1000 * 60 * 60 * 4, // 4 hours ago
-    result: {
-      overallRisk: 'SAFE',
-      rawText: 'INGREDIENTS: Organic stone ground yellow corn, organic sunflower oil, sea salt.',
-      matchedAllergens: [],
-      safeIngredients: ['yellow corn', 'sunflower oil', 'sea salt'],
-      highlightedTokens: [],
-      executionTimeMs: 18,
-      timestamp: Date.now() - 1000 * 60 * 60 * 4,
-      sourceType: 'CAMERA_OCR',
-    },
-  },
-  {
-    id: 'hist-3',
-    profileId: 'sub-child',
-    profileName: 'Leo (Son)',
-    productName: 'Granola Breakfast Bites',
-    timestamp: Date.now() - 1000 * 60 * 60 * 24, // 1 day ago
-    result: {
-      overallRisk: 'WARNING',
-      rawText: 'INGREDIENTS: Rolled oats, maple syrup, coconut oil. May contain traces of peanuts and tree nuts.',
-      matchedAllergens: [
-        {
-          allergenId: 'peanut',
-          allergenName: 'Peanuts',
-          matchedWord: 'peanuts',
-          isDerivative: false,
-          isPrecautionary: true,
-          severity: 'MODERATE',
-        },
-      ],
-      safeIngredients: ['Rolled oats', 'maple syrup', 'coconut oil'],
-      highlightedTokens: [],
-      executionTimeMs: 24,
-      timestamp: Date.now() - 1000 * 60 * 60 * 24,
-      sourceType: 'MANUAL_INPUT',
-    },
-  },
-];
-
 export class AsyncStorageHistoryRepository implements IHistoryRepository {
-  private inMemoryHistory: ScanHistoryRecord[] = [...INITIAL_HISTORY];
-  private isHistoryLoaded = false;
+  private inMemoryCache: Record<string, ScanHistoryRecord[]> = {};
+  private loadedKeys: Set<string> = new Set();
 
-  getCached(): ScanHistoryRecord[] {
-    return [...this.inMemoryHistory];
+  private getStorageKey(userId?: string): string {
+    return userId ? `@safora_scan_history_${userId}` : '@safora_scan_history_guest';
   }
 
-  async getAll(): Promise<ScanHistoryRecord[]> {
-    if (!this.isHistoryLoaded) {
+  getCached(userId?: string): ScanHistoryRecord[] {
+    const key = this.getStorageKey(userId);
+    return [...(this.inMemoryCache[key] || [])];
+  }
+
+  async getAll(userId?: string): Promise<ScanHistoryRecord[]> {
+    const key = this.getStorageKey(userId);
+    if (!this.loadedKeys.has(key)) {
       try {
-        const stored = await AsyncStorage.getItem(STORAGE_KEY);
+        const stored = await AsyncStorage.getItem(key);
         if (stored) {
           const parsed = JSON.parse(stored);
           if (Array.isArray(parsed)) {
-            this.inMemoryHistory = parsed;
+            this.inMemoryCache[key] = parsed;
           }
+        } else {
+          this.inMemoryCache[key] = [];
         }
       } catch (e) {
-        console.warn('[AsyncStorageHistoryRepository] Failed to load history', e);
+        console.warn('[AsyncStorageHistoryRepository] Failed to load history for user', e);
+        this.inMemoryCache[key] = [];
       } finally {
-        this.isHistoryLoaded = true;
+        this.loadedKeys.add(key);
       }
     }
-    return [...this.inMemoryHistory];
+    return [...(this.inMemoryCache[key] || [])];
   }
 
   async addRecord(record: ScanHistoryRecord): Promise<void> {
-    this.inMemoryHistory = [record, ...this.inMemoryHistory];
+    const key = this.getStorageKey(record.userId);
+    const existing = this.inMemoryCache[key] || (await this.getAll(record.userId));
+    const updated = [record, ...existing.filter((item) => item.id !== record.id)];
+    this.inMemoryCache[key] = updated;
+
     try {
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(this.inMemoryHistory));
+      await AsyncStorage.setItem(key, JSON.stringify(updated));
     } catch (e) {
       console.warn('[AsyncStorageHistoryRepository] Failed to save record', e);
     }
   }
 
-  async deleteRecord(id: string): Promise<void> {
-    this.inMemoryHistory = this.inMemoryHistory.filter((item) => item.id !== id);
+  async deleteRecord(id: string, userId?: string): Promise<void> {
+    const key = this.getStorageKey(userId);
+    const existing = this.inMemoryCache[key] || (await this.getAll(userId));
+    const updated = existing.filter((item) => item.id !== id);
+    this.inMemoryCache[key] = updated;
+
     try {
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(this.inMemoryHistory));
+      await AsyncStorage.setItem(key, JSON.stringify(updated));
     } catch (e) {
       console.warn('[AsyncStorageHistoryRepository] Failed to delete record', e);
     }
   }
 
-  async clearAll(): Promise<void> {
-    this.inMemoryHistory = [];
+  async clearAll(userId?: string): Promise<void> {
+    const key = this.getStorageKey(userId);
+    this.inMemoryCache[key] = [];
+
     try {
-      await AsyncStorage.removeItem(STORAGE_KEY);
+      await AsyncStorage.removeItem(key);
     } catch (e) {
       console.warn('[AsyncStorageHistoryRepository] Failed to clear records', e);
     }

@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
 const BIOMETRIC_STORAGE_KEY = '@safora_biometric_lock_enabled';
+const BIOMETRIC_CREDS_KEY = '@safora_biometric_credentials';
 
 export interface BiometricCapability {
   hasHardware: boolean;
@@ -104,6 +105,41 @@ class BiometricService {
     } catch (e) {
       console.warn('[BiometricService] Authentication failed', e);
       return false;
+    }
+  }
+
+  /**
+   * Save credentials for quick biometric login.
+   */
+  async saveBiometricCredentials(email: string, password: string): Promise<void> {
+    try {
+      await AsyncStorage.setItem(BIOMETRIC_CREDS_KEY, JSON.stringify({ email, password }));
+    } catch (e) {
+      console.warn('[BiometricService] Failed to save biometric credentials', e);
+    }
+  }
+
+  /**
+   * Retrieve saved biometric credentials if available.
+   */
+  async getBiometricCredentials(): Promise<{ email: string; password: string } | null> {
+    try {
+      const stored = await AsyncStorage.getItem(BIOMETRIC_CREDS_KEY);
+      if (!stored) return null;
+      return JSON.parse(stored);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Clear saved biometric credentials on logout or toggle disable.
+   */
+  async clearBiometricCredentials(): Promise<void> {
+    try {
+      await AsyncStorage.removeItem(BIOMETRIC_CREDS_KEY);
+    } catch (e) {
+      console.warn('[BiometricService] Failed to clear biometric credentials', e);
     }
   }
 }

@@ -4,26 +4,26 @@ import { historyRepository } from '../repositories';
 /**
  * Service facade for Scan History operations.
  * Implements Repository Pattern delegation (Week 02: Architecture & Design Patterns).
- * Keeps 100% backward-compatibility with all screens, hooks, and services.
+ * Scoped uniquely per user / profile for true multi-user data separation.
  */
 export const historyService = {
-  getCached(): ScanHistoryRecord[] {
-    return historyRepository.getCached();
+  getCached(userId?: string): ScanHistoryRecord[] {
+    return historyRepository.getCached(userId);
   },
 
-  async getAll(): Promise<ScanHistoryRecord[]> {
-    return historyRepository.getAll();
+  async getAll(userId?: string): Promise<ScanHistoryRecord[]> {
+    return historyRepository.getAll(userId);
   },
 
   async addRecord(record: ScanHistoryRecord): Promise<void> {
     return historyRepository.addRecord(record);
   },
 
-  async deleteRecord(id: string): Promise<void> {
-    return historyRepository.deleteRecord(id);
+  async deleteRecord(id: string, userId?: string): Promise<void> {
+    return historyRepository.deleteRecord(id, userId);
   },
 
-  async clearAll(): Promise<void> {
-    return historyRepository.clearAll();
+  async clearAll(userId?: string): Promise<void> {
+    return historyRepository.clearAll(userId);
   },
 };

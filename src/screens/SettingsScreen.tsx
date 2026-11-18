@@ -73,6 +73,12 @@ export const SettingsScreen: React.FC = () => {
       );
       if (success) {
         await biometricService.setLockEnabled(true);
+        if (email.trim() && (account.password || currentPassword.trim())) {
+          await biometricService.saveBiometricCredentials(
+            email.trim(),
+            account.password || currentPassword.trim()
+          );
+        }
         setIsBiometricEnabled(true);
         hapticService.success();
         Alert.alert(t("settings.biometricLock"), t("settings.biometricEnabled"));
@@ -81,6 +87,7 @@ export const SettingsScreen: React.FC = () => {
       }
     } else {
       await biometricService.setLockEnabled(false);
+      await biometricService.clearBiometricCredentials();
       setIsBiometricEnabled(false);
       hapticService.selection();
       Alert.alert(t("settings.biometricLock"), t("settings.biometricDisabled"));

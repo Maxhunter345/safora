@@ -1,17 +1,53 @@
-import React, { useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Alert, Text, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
 import { AuthFormField } from '../components/auth/AuthFormField';
 import { AuthScreenShell, authStyles } from '../components/auth/AuthScreenShell';
 import { useAuth } from '../hooks/useAuth';
+import { biometricService } from '../services/biometricService';
+import { hapticService } from '../services/hapticService';
 
 export function LoginScreen() {
   const router = useRouter();
   const { login, continueAsGuest, error, clearError, isLoading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [hasBiometrics, setHasBiometrics] = useState(false);
+
+  useEffect(() => {
+    async function checkBiometrics() {
+      const isEnabled = await biometricService.isLockEnabled();
+      const creds = await biometricService.getBiometricCredentials();
+      if (isEnabled && creds) {
+        setHasBiometrics(true);
+      }
+    }
+    checkBiometrics();
+  }, []);
+
+  const handleBiometricLogin = async () => {
+    const creds = await biometricService.getBiometricCredentials();
+    if (!creds) return;
+
+    hapticService.selection();
+    const authenticated = await biometricService.authenticate(
+      'Scan your fingerprint or face to log in'
+    );
+
+    if (authenticated) {
+      hapticService.success();
+      try {
+        await login(creds.email, creds.password);
+        router.replace('/');
+      } catch (e: any) {
+        Alert.alert('Login Failed', e?.message || 'Failed to authenticate');
+      }
+    } else {
+      hapticService.warning();
+    }
+  };
 
   const canSubmit = Boolean(email.trim() && password.trim()) && !isLoading;
 
@@ -80,6 +116,26 @@ export function LoginScreen() {
       >
         <Text style={authStyles.primaryButtonText}>{isLoading ? 'Logging in...' : 'Log In'}</Text>
       </TouchableOpacity>
+
+      {hasBiometrics && (
+        <TouchableOpacity
+          style={[
+            authStyles.guestButton,
+            {
+              borderColor: '#0284C7',
+              backgroundColor: '#E0F2FE',
+              marginTop: 10,
+            },
+          ]}
+          onPress={handleBiometricLogin}
+          disabled={isLoading}
+        >
+          <Feather name="shield" size={18} color="#0284C7" />
+          <Text style={[authStyles.guestButtonText, { color: '#0369A1' }]}>
+            Log In with Biometrics
+          </Text>
+        </TouchableOpacity>
+      )}
 
       <TouchableOpacity style={authStyles.secondaryButton} onPress={() => router.push('/register')}>
         <Text style={authStyles.secondaryButtonText}>Sign Up</Text>
