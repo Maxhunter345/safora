@@ -11,6 +11,77 @@ import { CustomAllergen } from '../types/profile';
 
 // Evaluates extracted ingredient text against a list of user allergens.
 
+/**
+ * Fast Levenshtein distance for fuzzy matching typos caused by camera blur / glare.
+ */
+function levenshtein(a: string, b: string): number {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+
+  const row = Array.from({ length: a.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= b.length; i++) {
+    let prev = i;
+    for (let j = 1; j <= a.length; j++) {
+      const val = b[i - 1] === a[j - 1] ? row[j - 1] : Math.min(row[j - 1], prev, row[j]) + 1;
+      row[j - 1] = prev;
+      prev = val;
+    }
+    row[a.length] = prev;
+  }
+  return row[a.length];
+}
+
+/**
+ * Checks whether an OCR token matches a known allergen or derivative,
+ * tolerating common OCR optical misreads (e.g., '1'/'l', '0'/'o', 'rn'/'m')
+ * and small edit distances (typo tolerance) for words >= 5 characters.
+ */
+function isAllergenMatch(token: string, target: string): boolean {
+  if (!token || !target) return false;
+
+  // 1. Direct equality, prefix, or suffix match
+  if (token === target || token.startsWith(target) || token.endsWith(target)) {
+    return true;
+  }
+
+  // 2. Optical OCR Character Disambiguation:
+  // Glare/blur frequently substitutes: '0' -> 'o', '1'/'|' -> 'l', '5' -> 's', 'rn' -> 'm', 'vv' -> 'w'
+  const normalized = token
+    .replace(/0/g, 'o')
+    .replace(/[1|!]/g, 'l')
+    .replace(/5/g, 's')
+    .replace(/vv/g, 'w')
+    .replace(/rn/g, 'm');
+
+  if (normalized === target || normalized.startsWith(target) || normalized.endsWith(target)) {
+    return true;
+  }
+
+  // 3. Typo tolerance: Require exact match for short words (<= 4 chars, e.g. "egg", "soy", "nut")
+  if (target.length <= 4) {
+    return false;
+  }
+
+  const singular = normalized.endsWith('s') && !target.endsWith('s') ? normalized.slice(0, -1) : normalized;
+
+  // Medium words (5-7 chars, e.g. "wheat", "peanut", "gluten", "kedelai"): allow 1 edit distance
+  if (target.length >= 5 && target.length <= 7) {
+    if (Math.abs(singular.length - target.length) <= 1) {
+      return levenshtein(singular, target) <= 1;
+    }
+  }
+
+  // Long words (>= 8 chars, e.g. "shellfish", "crustacean", "phenylalanine"): allow up to 2 edit distances
+  if (target.length >= 8) {
+    if (Math.abs(singular.length - target.length) <= 2) {
+      return levenshtein(singular, target) <= 2;
+    }
+  }
+
+  return false;
+}
+
 export function analyzeAllergens(
   extractedText: string,
   userAllergenIds: string[],
@@ -76,10 +147,10 @@ export function analyzeAllergens(
       let matchedName = '';
 
       for (const def of activeAllergenDefs) {
-        // Direct match with allergen name or any known derivative
+        // Direct match with allergen name or any known derivative (with blur & typo tolerance)
         const isMatched = def.derivatives.some((d) => {
           const lowerD = d.toLowerCase();
-          return cleanToken === lowerD || cleanToken.startsWith(lowerD) || cleanToken.endsWith(lowerD);
+          return isAllergenMatch(cleanToken, lowerD);
         });
 
         if (isMatched) {

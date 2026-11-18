@@ -60,6 +60,21 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({ onScanComplete, on
         Alert.alert(t('scanner.ocrErrorTitle'), t('scanner.noText'));
         return;
       }
+
+      // Check for blurry or very sparse text recognition
+      const words = result.rawText.split(/\s+/).filter((w) => w.length > 1);
+      if (words.length < 3) {
+        Alert.alert(
+          t('scanner.blurryTitle'),
+          t('scanner.blurryMessage'),
+          [
+            { text: t('scanner.retake'), style: 'cancel' },
+            { text: t('scanner.analyzeAll'), onPress: () => onScanComplete(result.rawText, 'CAMERA_OCR') },
+          ]
+        );
+        return;
+      }
+
       if (!result.hasIngredientHeading) {
         Alert.alert(
           t('scanner.headingMissingTitle'),

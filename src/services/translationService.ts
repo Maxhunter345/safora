@@ -65,6 +65,9 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "scanner.headingMissingTitle": "Komposisi Tidak Ditemukan",
     "scanner.headingMissing":
       "Judul komposisi tidak terdeteksi. Foto ulang bagian daftar bahan, atau analisis semua teks yang terbaca.",
+    "scanner.blurryTitle": "Foto Buram atau Kurang Jelas",
+    "scanner.blurryMessage":
+      "Teks kemasan tidak terdeteksi dengan jelas. Coba dekatkan kamera, pastikan fokus, atau nyalakan lampu senter.",
     "scanner.retake": "Foto Ulang",
     "scanner.analyzeAll": "Analisis Teks",
 
@@ -283,6 +286,9 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "scanner.headingMissingTitle": "Ingredients Not Found",
     "scanner.headingMissing":
       "The ingredients heading was not detected. Retake the ingredient panel or analyze all recognized text.",
+    "scanner.blurryTitle": "Photo Blurry or Unclear",
+    "scanner.blurryMessage":
+      "Packaging text could not be read clearly. Try bringing the camera closer, ensuring focus, or turning on the torch.",
     "scanner.retake": "Retake",
     "scanner.analyzeAll": "Analyze Text",
 
