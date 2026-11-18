@@ -22,11 +22,16 @@ export default function ScannerRouteScreen() {
     };
     setCurrentResult(result);
 
+    const cleanProductName = text
+      .replace(/^(?:komposisi|ingredients?|daftar\s+bahan|bahan[-\s]+bahan)\s*[:：\-\.]?\s*/i, '')
+      .replace(/^[•\-\*~|:\.\s]+/, '')
+      .trim();
+
     void addRecord({
       id: `scan-${Date.now()}`,
       profileId: activeProfile?.id || 'default-profile',
       profileName: activeProfile?.name || (account.name || 'Guest'),
-      productName: text.slice(0, 32).replace(/^ingredients?:?/i, '').trim() || 'Scanned Label',
+      productName: cleanProductName.slice(0, 32).trim() || 'Scanned Label',
       timestamp: Date.now(),
       result,
     });

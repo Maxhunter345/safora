@@ -124,16 +124,32 @@ export function analyzeAllergens(
       overallRisk = 'WARNING';
     }
 
-    // 6. Extract safe ingredients
+    // 6. Extract safe ingredients (sanitized against headings, metadata, and noise)
+    const HEADING_STRIP = /^(?:ingredients?|komposisi|daftar\s+bahan|bahan[-\s]+bahan)\s*[:：\-\.]?\s*/i;
+    const WARNING_STRIP = /^(?:contains|may\s+contain|allergens?|mengandung|dapat\s+mengandung|informasi\s+alergen)\s*[:：\-\.]?\s*/i;
+    const METADATA_NOISE = /^(?:bpom|p-?irt|sni|halal|exp|expired|kedaluwarsa|berat\s+bersih|netto|net\s*wt|isi\s+bersih|informasi\s+nilai\s+gizi|nutrition|takaran\s+saji|serving|kode\s+produksi|batch|mfg|diproduksi|didistribusikan|simpan\s+di)\b/i;
+    const NUMERIC_MEASUREMENT = /^[\d\.,\s]+(?:%|g|gr|gram|mg|ml|kg|kkal|cal|oz)?$/i;
+
     const safeIngredients = extractedText
       .split(/[,;\n]/)
-      .map((item) => item.replace(/ingredients:?/i, '').trim())
+      .map((item) => {
+        return item
+          .replace(HEADING_STRIP, '')
+          .replace(WARNING_STRIP, '')
+          .replace(/^[•\-\*~|:\.\s\(\[\{]+|[•\-\*~|:\.\s\)\]\}]+$/g, '')
+          .trim();
+      })
       .filter((item) => {
         const lower = item.toLowerCase();
-        return (
-          item.length > 2 &&
-          !matchedAllergens.some((m) => lower.includes(m.matchedWord.toLowerCase()))
-        );
+        // Ignore empty or very short noise strings (<= 2 characters)
+        if (item.length <= 2) return false;
+        // Ignore pure numbers or nutritional measurements (e.g. "15%", "50g")
+        if (NUMERIC_MEASUREMENT.test(item)) return false;
+        // Ignore packaging metadata labels (BPOM, EXP, Netto, etc.)
+        if (METADATA_NOISE.test(lower)) return false;
+        // Ignore if this ingredient matches any identified allergens
+        if (matchedAllergens.some((m) => lower.includes(m.matchedWord.toLowerCase()))) return false;
+        return true;
       });
 
     const executionTimeMs = Date.now() - startTime;

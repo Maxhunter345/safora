@@ -1,7 +1,7 @@
 // OCR service for text extraction from food packaging labels.
 import TextRecognition from "@react-native-ml-kit/text-recognition";
 import { NativeModules, Platform } from "react-native";
-import { extractIngredientText } from "./ingredientText";
+import { extractIngredientText, sanitizeOcrNoise } from "./ingredientText";
 
 export interface OCRTextResult {
   rawText: string;
@@ -76,10 +76,12 @@ export async function recognizeTextFromImage(
   };
 }
 
-/** Normalize whitespace without changing ingredient names or chemical notation. */
+/** Normalize whitespace and sanitize OCR artifacts without altering chemical names. */
 export function cleanOCRText(text: string): string {
-  return text
-    .replace(/[\r\n]+/g, " ")
-    .replace(/\s{2,}/g, " ")
-    .trim();
+  return sanitizeOcrNoise(
+    text
+      .replace(/[\r\n]+/g, " ")
+      .replace(/\s{2,}/g, " ")
+      .trim()
+  );
 }
