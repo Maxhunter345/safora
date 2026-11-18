@@ -11,7 +11,7 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, radii, shadows, spacing, typography } from '../../constants/theme';
+import { colors, radii , spacing, typography } from '../../constants/theme';
 import { Button } from '../common/Button';
 import { OCR_TEST_PRESETS } from '../../services/ocrService';
 import { useLanguage } from '../../i18n/LanguageContext';

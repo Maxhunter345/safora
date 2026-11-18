@@ -66,8 +66,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "3357d077-49a3-4cfb-990e-1703d12bf056"
+        "projectId": "46da2b8e-440c-4838-9f0e-9389e8ccc3ac"
       }
-    }
+    },
+    "owner": "almeronumerouno"
   }
 }

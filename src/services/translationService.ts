@@ -8,14 +8,27 @@ const CACHE_STORAGE_KEY = "@safora_translation_cache_v1";
 const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
   id: {
     // Navigation & Tabs
+    "tab.home": "Beranda",
     "tab.scanner": "Scanner",
-    "tab.history": "Histori",
+    "tab.scan": "Scan",
+    "tab.history": "Riwayat",
     "tab.profile": "Profil",
     "tab.settings": "Pengaturan",
 
     // Dashboard
+    "dashboard.appName": "Safora",
     "dashboard.greeting": "Hi, ",
+    "dashboard.goodMorning": "Selamat Pagi",
+    "dashboard.goodAfternoon": "Selamat Siang",
+    "dashboard.goodEvening": "Selamat Malam",
+    "dashboard.totalScans": "Total Scan",
+    "dashboard.clean": "Aman",
+    "dashboard.flagged": "Bermasalah",
     "dashboard.scanProduct": "Scan Produk",
+    "dashboard.scanProductSubtitle": "Periksa komposisi dan kemasan",
+    "dashboard.scanHistory": "Riwayat Scan",
+    "dashboard.scanHistorySubtitle": "Lihat semua riwayat scan Anda",
+    "dashboard.didYouKnow": "Tahukah Kamu?",
     "dashboard.recentScans": "Pemindaian Terbaru",
     "dashboard.viewHistory": "Lihat Histori",
     "dashboard.risk.safe": "AMAN",
@@ -38,6 +51,8 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "scanner.cameraPermission":
       "Izinkan akses kamera untuk memindai komposisi makanan.",
     "scanner.grantPermission": "Izinkan Kamera",
+    "scanner.openSettings": "Buka Pengaturan",
+    "scanner.cameraPermissionDenied": "Akses kamera ditolak. Silakan buka pengaturan perangkat untuk memberikan izin kamera ke Safora.",
     "scanner.cameraUnavailable":
       "Kamera tidak tersedia. Gunakan input manual pada perangkat ini.",
     "scanner.captureFailed": "Foto gagal diambil. Coba lagi.",
@@ -211,14 +226,27 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
   },
   en: {
     // Navigation & Tabs
+    "tab.home": "Home",
     "tab.scanner": "Scanner",
+    "tab.scan": "Scan",
     "tab.history": "History",
     "tab.profile": "Profile",
     "tab.settings": "Settings",
 
     // Dashboard
+    "dashboard.appName": "Safora",
     "dashboard.greeting": "Hi, ",
-    "dashboard.scanProduct": "Scan Product",
+    "dashboard.goodMorning": "Good Morning",
+    "dashboard.goodAfternoon": "Good Afternoon",
+    "dashboard.goodEvening": "Good Evening",
+    "dashboard.totalScans": "Total Scans",
+    "dashboard.clean": "Clean",
+    "dashboard.flagged": "Flagged",
+    "dashboard.scanProduct": "Scan a Product",
+    "dashboard.scanProductSubtitle": "Check ingredients and packaging",
+    "dashboard.scanHistory": "Scan History",
+    "dashboard.scanHistorySubtitle": "View all your past scans",
+    "dashboard.didYouKnow": "Did You Know?",
     "dashboard.recentScans": "Recent Scans",
     "dashboard.viewHistory": "View History",
     "dashboard.risk.safe": "SAFE",
@@ -241,6 +269,8 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "scanner.cameraPermission":
       "Allow camera access to scan the ingredient label.",
     "scanner.grantPermission": "Allow Camera",
+    "scanner.openSettings": "Open Settings",
+    "scanner.cameraPermissionDenied": "Camera access is denied. Please open device settings to allow camera access for Safora.",
     "scanner.cameraUnavailable":
       "Camera unavailable. Use manual input on this device.",
     "scanner.captureFailed": "Could not take a photo. Please try again.",

@@ -4,12 +4,12 @@ import React, { useCallback, useMemo } from "react";
 import { LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
-    Easing,
-    ReduceMotion,
-    useAnimatedStyle,
-    useSharedValue,
-    withSpring,
-    withTiming,
+  Easing,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
@@ -22,6 +22,7 @@ const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 export interface AllergenSwipeRowProps {
   id: string;
   name: string;
+  icon?: string;
   onDelete: (id: string) => void;
   onPress?: () => void;
 }
@@ -29,6 +30,7 @@ export interface AllergenSwipeRowProps {
 export const AllergenSwipeRow: React.FC<AllergenSwipeRowProps> = ({
   id,
   name,
+  icon,
   onDelete,
   onPress,
 }) => {
@@ -116,8 +118,15 @@ export const AllergenSwipeRow: React.FC<AllergenSwipeRowProps> = ({
           }
           style={[styles.savedAllergenRow, rowStyle]}
         >
-          <Text style={styles.savedAllergenText}>{name}</Text>
-          <Feather name="info" size={18} color={colors.textMuted} />
+          <View style={styles.rowContent}>
+            <View style={styles.iconContainer}>
+              <Text style={styles.iconEmoji}>{icon || "⚠️"}</Text>
+            </View>
+            <Text style={styles.savedAllergenText} numberOfLines={1}>
+              {name}
+            </Text>
+          </View>
+          <Feather name="chevron-right" size={20} color={colors.textMuted} />
         </Animated.View>
       </GestureDetector>
     </View>
@@ -127,7 +136,7 @@ export const AllergenSwipeRow: React.FC<AllergenSwipeRowProps> = ({
 const styles = StyleSheet.create({
   swipeRow: {
     overflow: "hidden",
-    borderRadius: radii.sm,
+    borderRadius: radii.md,
   },
   deleteReveal: {
     ...StyleSheet.absoluteFill,
@@ -144,17 +153,39 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   savedAllergenRow: {
-    minHeight: 50,
+    minHeight: 56,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: spacing.md,
     borderWidth: 1,
-    borderColor: colors.safeBorder,
+    borderColor: "#E2E8F0",
+    borderRadius: radii.md,
+    backgroundColor: "#FFFFFF",
+  },
+  rowContent: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    marginRight: spacing.sm,
+  },
+  iconContainer: {
+    width: 36,
+    height: 36,
     borderRadius: radii.sm,
-    backgroundColor: colors.safeLight,
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: spacing.md,
+  },
+  iconEmoji: {
+    fontSize: 18,
   },
   savedAllergenText: {
     ...typography.titleCard,
+    color: "#0F172A",
+    flex: 1,
   },
 });

@@ -1,3 +1,4 @@
+import { translateDynamicText } from './translationService';
 // Open Food Facts API service for barcode product and allergen lookups.
 
 
@@ -13,6 +14,7 @@ export interface OpenFoodFactsProduct {
   imageUrl?: string;
 }
 
+// eslint-disable-next-line import/no-named-as-default-member
 const openFoodFactsClient = axios.create({
   baseURL: 'https://world.openfoodfacts.org/api/v2',
   timeout: 8000,
@@ -66,7 +68,6 @@ export function matchOpenFoodFactsTaxonomy(
  * Fetches ingredients synonyms/derivatives from Open Food Facts Suggest API
  * to be used as derivatives for a custom allergen.
  */
-import { translateDynamicText } from './translationService';
 
 export async function fetchCustomAllergenDerivatives(term: string): Promise<string[]> {
   try {

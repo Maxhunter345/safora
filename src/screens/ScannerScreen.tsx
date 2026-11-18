@@ -1,7 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   Platform,
   StatusBar,
   StyleSheet,
@@ -12,6 +13,7 @@ import {
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useIsFocused } from 'expo-router';
 
 import { radii, spacing, typography } from '../constants/theme';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -27,6 +29,7 @@ export interface ScannerScreenProps {
 export const ScannerScreen: React.FC<ScannerScreenProps> = ({ onScanComplete, onClose }) => {
   const { width } = useWindowDimensions();
   const { t } = useLanguage();
+  const isFocused = useIsFocused();
   const cameraRef = useRef<CameraView>(null);
   const [permission, requestPermission] = useCameraPermissions();
   const [cameraReady, setCameraReady] = useState(false);
@@ -34,7 +37,16 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({ onScanComplete, on
   const [torchOn, setTorchOn] = useState(false);
   const [isManualModalOpen, setIsManualModalOpen] = useState(false);
   const [isProcessingOCR, setIsProcessingOCR] = useState(false);
-  const cameraAvailable = Platform.OS !== 'web' && permission?.granted && !cameraError;
+
+  useEffect(() => {
+    if (!permission) {
+      void requestPermission();
+    } else if (!permission.granted && permission.canAskAgain) {
+      void requestPermission();
+    }
+  }, [permission, requestPermission]);
+
+  const cameraAvailable = Platform.OS !== 'web' && !!permission?.granted && !cameraError && isFocused;
 
   const handleCaptureOCR = async () => {
     if (!cameraReady || !cameraRef.current || isProcessingOCR) return;
@@ -119,14 +131,38 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({ onScanComplete, on
           </>
         ) : (
           <View style={styles.permissionCard}>
-            <Feather name="camera-off" size={32} color="#FFFFFF" />
+            <Feather name="camera-off" size={34} color="#FFFFFF" />
             <Text style={styles.promptTitle}>
-              {cameraError || Platform.OS === 'web' ? t('scanner.cameraUnavailable') : t('scanner.cameraPermission')}
+              {cameraError || Platform.OS === 'web'
+                ? t('scanner.cameraUnavailable')
+                : permission && !permission.granted
+                ? t('scanner.cameraPermissionDenied')
+                : t('scanner.cameraPermission')}
             </Text>
             {Platform.OS !== 'web' && !cameraError && (
-              <TouchableOpacity style={styles.permissionButton} onPress={requestPermission}>
-                <Text style={styles.permissionButtonText}>{t('scanner.grantPermission')}</Text>
-              </TouchableOpacity>
+              <View style={styles.permissionActions}>
+                {permission?.canAskAgain && (
+                  <TouchableOpacity
+                    style={styles.permissionButton}
+                    onPress={() => void requestPermission()}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('scanner.grantPermission')}
+                  >
+                    <Text style={styles.permissionButtonText}>{t('scanner.grantPermission')}</Text>
+                  </TouchableOpacity>
+                )}
+                <TouchableOpacity
+                  style={[styles.permissionButton, styles.settingsButton]}
+                  onPress={() => void Linking.openSettings()}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('scanner.openSettings')}
+                >
+                  <Feather name="settings" size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
+                  <Text style={[styles.permissionButtonText, styles.settingsButtonText]}>
+                    {t('scanner.openSettings')}
+                  </Text>
+                </TouchableOpacity>
+              </View>
             )}
           </View>
         )}
@@ -180,8 +216,11 @@ const styles = StyleSheet.create({
   promptTitle: { fontSize: 16, fontWeight: '700', color: '#FFFFFF', textAlign: 'center', marginTop: spacing.md },
   promptSubtitle: { ...typography.subtitle, color: '#CBD5E1', marginTop: 4, textAlign: 'center' },
   permissionCard: { alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg },
+  permissionActions: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.sm, flexWrap: 'wrap', justifyContent: 'center' },
   permissionButton: { backgroundColor: '#FFFFFF', paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderRadius: radii.md },
   permissionButtonText: { color: '#111827', fontWeight: '700' },
+  settingsButton: { backgroundColor: '#334155', borderWidth: 1, borderColor: '#475569', flexDirection: 'row', alignItems: 'center' },
+  settingsButtonText: { color: '#FFFFFF' },
   bottomPanel: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.xl },
   manualButton: { width: 88, alignItems: 'center', gap: 5 },
   manualLabel: { fontSize: 12, color: '#E2E8F0', fontWeight: '600', textAlign: 'center' },

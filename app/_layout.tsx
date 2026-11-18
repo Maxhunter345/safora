@@ -10,7 +10,6 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { LanguageProvider } from '@/src/i18n/LanguageContext';
 import { AuthProvider, useAuth } from '@/src/hooks/useAuth';
 import { ProfileProvider } from '@/src/hooks/useProfiles';
-import { OfflineBanner } from '@/src/components/common/OfflineBanner';
 
 export const unstable_settings = {
   initialRouteName: 'welcome',
@@ -49,6 +48,14 @@ function RootNavigation() {
       <Stack.Screen name="register" options={{ headerShown: false }} />
       <Stack.Screen name="forgot-password" options={{ headerShown: false }} />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen
+        name="scanner"
+        options={{
+          presentation: 'fullScreenModal',
+          animation: 'slide_from_bottom',
+          headerShown: false,
+        }}
+      />
       <Stack.Screen name="settings" options={{ headerShown: false }} />
       <Stack.Screen name="auth" options={{ headerShown: false }} />
       <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
@@ -67,7 +74,6 @@ export default function RootLayout() {
             <AuthProvider>
               <ProfileProvider>
                 <RootNavigation />
-                <OfflineBanner />
                 <StatusBar style="auto" />
               </ProfileProvider>
             </AuthProvider>
@@ -77,4 +83,3 @@ export default function RootLayout() {
     </SafeAreaProvider>
   );
 }
-

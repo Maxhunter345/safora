@@ -26,6 +26,11 @@ import { ProfileAccountCard } from "../components/profile/ProfileAccountCard";
 import { ProfileEditorModal } from "../components/profile/ProfileEditorModal";
 import { SubProfileSelector } from "../components/profile/SubProfileSelector";
 import { biometricService } from "../services/biometricService";
+import { fetchCustomAllergenDerivatives } from "../services/openFoodFactsService";
+
+function generateCustomAllergenId() {
+  return `custom_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+}
 
 export const ProfileScreen: React.FC = () => {
   const router = useRouter();
@@ -40,7 +45,6 @@ export const ProfileScreen: React.FC = () => {
     switchProfile,
     toggleAllergen,
     removeAllergen,
-    addAllergen,
     addCustomAllergen,
     removeCustomAllergen,
     addSubProfile,
@@ -72,13 +76,11 @@ export const ProfileScreen: React.FC = () => {
 
     try {
       setIsFetchingCustom(true);
-      const {
-        fetchCustomAllergenDerivatives,
-      } = require("../services/openFoodFactsService");
+      // imported at top
       const derivatives = await fetchCustomAllergenDerivatives(trimmed);
 
       const newCustomAllergen = {
-        id: `custom_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+        id: generateCustomAllergenId(),
         name: trimmed,
         derivatives: [trimmed.toLowerCase(), ...derivatives],
       };
@@ -209,7 +211,7 @@ export const ProfileScreen: React.FC = () => {
             </View>
             <View style={styles.countPill}>
               <Text style={styles.countPillText}>
-                {activeAllergens.length} {t("profile.active")}
+                {activeAllergens.length + (activeProfile?.customAllergens?.length || 0)} {t("profile.active")}
               </Text>
             </View>
           </View>
@@ -279,6 +281,7 @@ export const ProfileScreen: React.FC = () => {
                       key={allergenId}
                       id={allergenId}
                       name={name}
+                      icon={def?.icon}
                       onDelete={removeAllergen}
                       onPress={() => def && setSelectedInfoAllergen(def)}
                     />
@@ -290,6 +293,7 @@ export const ProfileScreen: React.FC = () => {
                     key={ca.id}
                     id={ca.id}
                     name={`${ca.name} (Custom)`}
+                    icon="🏷️"
                     onDelete={removeCustomAllergen}
                     onPress={() =>
                       setSelectedInfoAllergen({

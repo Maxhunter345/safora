@@ -5,6 +5,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { STANDARD_ALLERGENS } from "../../constants/allergens";
 import { colors, radii, spacing, typography } from "../../constants/theme";
 import { useLanguage } from "../../i18n/LanguageContext";
+import { hapticService } from "../../services/hapticService";
 import { AllergenDefinition } from "../../types/allergen";
 
 export interface AllergenCatalogGridProps {
@@ -13,12 +14,50 @@ export interface AllergenCatalogGridProps {
   onShowInfo: (allergen: AllergenDefinition) => void;
 }
 
+interface CustomPillToggleProps {
+  checked: boolean;
+  onToggle: () => void;
+  activeColor?: string;
+  inactiveColor?: string;
+}
+
+const CustomPillToggle: React.FC<CustomPillToggleProps> = ({
+  checked,
+  onToggle,
+  activeColor = colors.primary,
+  inactiveColor = "#94A3B8",
+}) => {
+  return (
+    <TouchableOpacity
+      onPress={onToggle}
+      activeOpacity={0.85}
+      style={[
+        styles.toggleTrack,
+        {
+          backgroundColor: checked ? activeColor : inactiveColor,
+          justifyContent: checked ? "flex-end" : "flex-start",
+        },
+      ]}
+      accessibilityRole="switch"
+      accessibilityState={{ checked }}
+    >
+      <View style={styles.toggleThumb} />
+    </TouchableOpacity>
+  );
+};
+
 export const AllergenCatalogGrid: React.FC<AllergenCatalogGridProps> = ({
   activeAllergens,
   onToggleAllergen,
   onShowInfo,
 }) => {
   const { t } = useLanguage();
+
+  const handleToggle = (id: string) => {
+    void hapticService.selection();
+    onToggleAllergen(id);
+  };
+
   return (
     <View style={styles.container}>
       <Text style={styles.catalogSubtitle}>{t("profile.catalogHint")}</Text>
@@ -32,43 +71,51 @@ export const AllergenCatalogGrid: React.FC<AllergenCatalogGridProps> = ({
           return (
             <View
               key={allergen.id}
-              style={[styles.optionRow, isSelected && styles.optionRowSelected]}
+              style={[
+                styles.optionRow,
+                isSelected && styles.optionRowActive,
+              ]}
             >
+              {/* Left: Allergen Icon */}
+              <View style={styles.iconContainer}>
+                <Text style={styles.iconEmoji}>{allergen.icon || "⚠️"}</Text>
+              </View>
+
+              {/* Center: Category Name & Subtitle */}
               <TouchableOpacity
-                style={styles.pressTarget}
-                onPress={() => onToggleAllergen(allergen.id)}
+                style={styles.nameContainer}
+                onPress={() => handleToggle(allergen.id)}
                 activeOpacity={0.7}
               >
-                {isSelected && (
-                  <Feather
-                    name="check"
-                    size={16}
-                    color="#166534"
-                    style={styles.checkIcon}
-                  />
-                )}
-                <Text
-                  style={[
-                    styles.optionName,
-                    isSelected && styles.optionNameSelected,
-                  ]}
-                >
-                  {allergen.name}
-                </Text>
+                <Text style={styles.optionName}>{allergen.name}</Text>
+                {allergen.category ? (
+                  <Text style={styles.optionCategory}>{allergen.category}</Text>
+                ) : null}
               </TouchableOpacity>
 
-              <TouchableOpacity
-                style={styles.infoBtn}
-                onPress={() => onShowInfo(allergen)}
-                hitSlop={8}
-                accessibilityLabel={`${t("common.info")} ${allergen.name}`}
-              >
-                <Feather
-                  name="help-circle"
-                  size={17}
-                  color={colors.textMuted}
+              {/* Right: iOS-Style Custom Pill Toggle + Chevron */}
+              <View style={styles.rightActionsRow}>
+                <CustomPillToggle
+                  checked={isSelected}
+                  onToggle={() => handleToggle(allergen.id)}
+                  activeColor={colors.primary}
+                  inactiveColor="#94A3B8"
                 />
-              </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.chevronBtn}
+                  onPress={() => onShowInfo(allergen)}
+                  hitSlop={{ top: 12, bottom: 12, left: 6, right: 12 }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t("common.info")} ${allergen.name}`}
+                >
+                  <Feather
+                    name="chevron-right"
+                    size={20}
+                    color="#94A3B8"
+                  />
+                </TouchableOpacity>
+              </View>
             </View>
           );
         })}
@@ -89,39 +136,77 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   optionRow: {
-    minHeight: 48,
+    minHeight: 62,
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.sm,
+    borderColor: "#E2E8F0",
+    borderRadius: radii.md,
     backgroundColor: "#FFFFFF",
-    paddingRight: spacing.xs,
-  },
-  optionRowSelected: {
-    backgroundColor: "#DCFCE7",
-    borderColor: "#86EFAC",
-  },
-  pressTarget: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
     paddingHorizontal: spacing.md,
-    gap: spacing.sm,
+    paddingVertical: spacing.xs,
   },
-  checkIcon: {
-    marginRight: 4,
+  optionRowActive: {
+    borderColor: "#CBD5E1",
+    backgroundColor: "#FFFFFF",
+  },
+  iconContainer: {
+    width: 42,
+    height: 42,
+    borderRadius: radii.md,
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: spacing.md,
+  },
+  iconEmoji: {
+    fontSize: 22,
+  },
+  nameContainer: {
+    flex: 1,
+    justifyContent: "center",
   },
   optionName: {
-    ...typography.titleCard,
-    color: colors.textPrimary,
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#0F172A",
+    lineHeight: 20,
   },
-  optionNameSelected: {
-    color: "#166534",
+  optionCategory: {
+    fontSize: 12,
+    fontWeight: "400",
+    color: "#64748B",
+    marginTop: 2,
   },
-  infoBtn: {
-    width: 44,
-    height: 44,
+  rightActionsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  toggleTrack: {
+    width: 48,
+    height: 28,
+    borderRadius: 14,
+    padding: 2.5,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  toggleThumb: {
+    width: 23,
+    height: 23,
+    borderRadius: 11.5,
+    backgroundColor: "#FFFFFF",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.18,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  chevronBtn: {
+    width: 24,
+    height: 36,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -10,7 +10,7 @@ export function useScanHistory() {
   const [history, setHistory] = useState<ScanHistoryRecord[]>(() =>
     historyService.getCached(currentUserId)
   );
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const loadHistory = useCallback(async () => {
     setLoading(true);
@@ -20,8 +20,17 @@ export function useScanHistory() {
   }, [currentUserId]);
 
   useEffect(() => {
-    loadHistory();
-  }, [loadHistory]);
+    let isMounted = true;
+    void historyService.getAll(currentUserId).then((records) => {
+      if (isMounted) {
+        setHistory(records);
+        setLoading(false);
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, [currentUserId]);
 
   const addRecord = useCallback(
     async (record: ScanHistoryRecord) => {

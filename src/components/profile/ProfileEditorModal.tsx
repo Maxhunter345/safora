@@ -1,5 +1,5 @@
 import { Feather } from "@expo/vector-icons";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
     Modal,
     StyleSheet,
@@ -36,17 +36,19 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
 }) => {
   const { t } = useLanguage();
   const [accountForm, setAccountForm] = useState<AccountDetails>(account);
-  const [profileForm, setProfileForm] = useState<SubProfile | null>(
-    profileDraft,
-  );
+  const [profileForm, setProfileForm] = useState<SubProfile | null>(profileDraft);
+  const [prevAccount, setPrevAccount] = useState<AccountDetails>(account);
+  const [prevProfileDraft, setPrevProfileDraft] = useState<SubProfile | null>(profileDraft);
 
-  useEffect(() => {
+  if (account !== prevAccount) {
+    setPrevAccount(account);
     setAccountForm(account);
-  }, [account]);
+  }
 
-  useEffect(() => {
+  if (profileDraft !== prevProfileDraft) {
+    setPrevProfileDraft(profileDraft);
     setProfileForm(profileDraft);
-  }, [profileDraft]);
+  }
 
   const handleSave = () => {
     if (mode === "account") {
