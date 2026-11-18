@@ -28,11 +28,24 @@ export const AllergenInfoModal: React.FC<AllergenInfoModalProps> = ({
       <View style={styles.overlay}>
         <View style={styles.card}>
           <View style={styles.header}>
-            <Text style={styles.title}>{allergen.name}</Text>
+            <View style={styles.headerLeft}>
+              {allergen.icon ? (
+                <View style={styles.modalIconBox}>
+                  <Text style={styles.modalIconText}>{allergen.icon}</Text>
+                </View>
+              ) : null}
+              <View style={styles.headerTextWrap}>
+                <Text style={styles.title}>{allergen.name}</Text>
+                {allergen.category ? (
+                  <Text style={styles.categoryBadge}>{allergen.category}</Text>
+                ) : null}
+              </View>
+            </View>
             <TouchableOpacity
               onPress={onClose}
               hitSlop={12}
               accessibilityLabel={t("common.close")}
+              style={styles.closeIconBtn}
             >
               <Feather name="x" size={20} color={colors.textPrimary} />
             </TouchableOpacity>
@@ -83,13 +96,44 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: spacing.md,
   },
+  headerLeft: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  modalIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: radii.sm,
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  modalIconText: {
+    fontSize: 18,
+  },
+  headerTextWrap: {
+    flex: 1,
+  },
   title: {
     ...typography.titleSection,
-    flex: 1,
+  },
+  categoryBadge: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  closeIconBtn: {
+    padding: spacing.xs,
   },
   description: {
     ...typography.body,
     lineHeight: 21,
+    marginTop: spacing.xs,
   },
   derivativesSection: {
     marginTop: spacing.md,

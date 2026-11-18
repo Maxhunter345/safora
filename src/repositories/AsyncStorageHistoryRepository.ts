@@ -86,7 +86,7 @@ const INITIAL_HISTORY: ScanHistoryRecord[] = [
 ];
 
 export class AsyncStorageHistoryRepository implements IHistoryRepository {
-  private inMemoryHistory: ScanHistoryRecord[] = [...INITIAL_HISTORY];
+  private inMemoryHistory: ScanHistoryRecord[] = [];
   private isHistoryLoaded = false;
 
   getCached(): ScanHistoryRecord[] {

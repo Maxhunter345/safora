@@ -25,6 +25,7 @@ export interface ResultScreenProps {
   result: AllergenAnalysisResult;
   profileName: string;
   onGoBack: () => void;
+  onScanAnother?: () => void;
   onSaveToHistory?: () => void;
 }
 
@@ -32,6 +33,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
   result,
   profileName,
   onGoBack,
+  onScanAnother,
   onSaveToHistory,
 }) => {
   const { t } = useLanguage();
@@ -105,7 +107,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                   <View style={styles.bulletDot} />
                   <View style={styles.allergenDetailTextWrap}>
                     <Text style={styles.offendingWord}>
-                      "{item.matchedWord}"
+                      &ldquo;{item.matchedWord}&rdquo;
                     </Text>
                     <Text style={styles.offendingRelation}>
                       {item.isDerivative
@@ -157,7 +159,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
         <View style={styles.footer}>
           <Button
             title={t("common.scanAnother")}
-            onPress={onGoBack}
+            onPress={onScanAnother || onGoBack}
             variant="primary"
             style={styles.primaryBtn}
           />

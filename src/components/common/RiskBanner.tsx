@@ -24,8 +24,7 @@ export const RiskBanner: React.FC<RiskBannerProps> = ({
   const { t } = useLanguage();
   const isDanger = riskLevel === "DANGER";
   const isWarning = riskLevel === "WARNING";
-  const isSafe = riskLevel === "SAFE";
-
+  
   const getBannerStyle = () => {
     if (isDanger) {
       return {
@@ -93,7 +92,7 @@ export const RiskBanner: React.FC<RiskBannerProps> = ({
               ]}
             >
               <Text style={styles.allergenPillText}>
-                {m.allergenName}: "{m.matchedWord}"
+                {m.allergenName}: &ldquo;{m.matchedWord}&rdquo;
               </Text>
             </View>
           ))}
