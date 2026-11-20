@@ -4,6 +4,8 @@ import { useRouter } from 'expo-router';
 
 import { AuthFormField } from '../components/auth/AuthFormField';
 import { AuthScreenShell, authStyles } from '../components/auth/AuthScreenShell';
+import { AuthNetworkModal } from '../components/common/AuthNetworkModal';
+import { checkIsOnline } from '../services/networkQualityService';
 import { useAuth } from '../hooks/useAuth';
 
 export function RegisterScreen() {
@@ -14,6 +16,7 @@ export function RegisterScreen() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
+  const [networkModalVisible, setNetworkModalVisible] = useState(false);
 
   const canSubmit =
     Boolean(fullName.trim() && email.trim() && password.trim() && confirmPassword.trim()) && !isLoading;
@@ -22,6 +25,12 @@ export function RegisterScreen() {
     if (!canSubmit) return;
     clearError();
     setLocalError(null);
+
+    const isOnline = await checkIsOnline();
+    if (!isOnline) {
+      setNetworkModalVisible(true);
+      return;
+    }
 
     if (password.length < 6) {
       setLocalError('Password minimal 6 karakter.');
@@ -112,6 +121,12 @@ export function RegisterScreen() {
           {isLoading ? 'Creating account...' : 'Create Account'}
         </Text>
       </TouchableOpacity>
+
+      <AuthNetworkModal
+        visible={networkModalVisible}
+        onClose={() => setNetworkModalVisible(false)}
+        onRetry={handleRegister}
+      />
     </AuthScreenShell>
   );
 }

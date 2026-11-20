@@ -226,6 +226,13 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "result.ingredientsLabel": "Komposisi",
     "allergen.hiddenDerivatives": "TURUNAN TERSEMBUNYI:",
     "allergen.understood": "Mengerti",
+
+    // Connection & Network
+    "connection.error": "Koneksi bermasalah. Periksa koneksi internet Anda.",
+    "connection.unableToLoad": "Gagal memuat halaman karena koneksi internet.",
+    "connection.retry": "Coba Lagi",
+    "connection.loading": "Loading",
+    "connection.saving": "Menyimpan data...",
   },
   en: {
     // Navigation & Tabs
@@ -446,6 +453,13 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "result.ingredientsLabel": "Ingredients",
     "allergen.hiddenDerivatives": "HIDDEN DERIVATIVES:",
     "allergen.understood": "Got it",
+
+    // Connection & Network
+    "connection.error": "Connection error. Check your internet connection.",
+    "connection.unableToLoad": "Unable to load the page due to internet connection.",
+    "connection.retry": "Retry connection",
+    "connection.loading": "Loading",
+    "connection.saving": "Saving data...",
   },
 };
 

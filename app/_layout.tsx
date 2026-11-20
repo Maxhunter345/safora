@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { LanguageProvider } from '@/src/i18n/LanguageContext';
+import { ToastProvider } from '@/src/context/ToastContext';
 import { AuthProvider, useAuth } from '@/src/hooks/useAuth';
 import { ProfileProvider } from '@/src/hooks/useProfiles';
 
@@ -71,12 +72,14 @@ export default function RootLayout() {
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
         <GestureHandlerRootView style={{ flex: 1 }}>
           <LanguageProvider>
-            <AuthProvider>
-              <ProfileProvider>
-                <RootNavigation />
-                <StatusBar style="auto" />
-              </ProfileProvider>
-            </AuthProvider>
+            <ToastProvider>
+              <AuthProvider>
+                <ProfileProvider>
+                  <RootNavigation />
+                  <StatusBar style="auto" />
+                </ProfileProvider>
+              </AuthProvider>
+            </ToastProvider>
           </LanguageProvider>
         </GestureHandlerRootView>
       </ThemeProvider>

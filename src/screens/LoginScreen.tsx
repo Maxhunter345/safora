@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Text, TouchableOpacity, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
 import { AuthFormField } from '../components/auth/AuthFormField';
 import { AuthScreenShell, authStyles } from '../components/auth/AuthScreenShell';
+import { AuthNetworkModal } from '../components/common/AuthNetworkModal';
+import { checkIsOnline } from '../services/networkQualityService';
 import { useAuth } from '../hooks/useAuth';
 import { biometricService } from '../services/biometricService';
 import { hapticService } from '../services/hapticService';
@@ -15,6 +18,7 @@ export function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [hasBiometrics, setHasBiometrics] = useState(false);
+  const [networkModalVisible, setNetworkModalVisible] = useState(false);
 
   useEffect(() => {
     async function checkBiometrics() {
@@ -54,6 +58,20 @@ export function LoginScreen() {
   const handleLogin = async () => {
     if (!canSubmit) return;
     clearError();
+
+    const isOnline = await checkIsOnline();
+    if (!isOnline) {
+      // Check if account has previously logged in on this device
+      const cached = await AsyncStorage.getItem(
+        `@safora_offline_auth_${email.trim().toLowerCase()}`
+      );
+      if (!cached) {
+        // Never logged in on this device; requires online connection to Firebase
+        setNetworkModalVisible(true);
+        return;
+      }
+    }
+
     try {
       await login(email.trim(), password);
       router.replace('/');
@@ -151,6 +169,12 @@ export function LoginScreen() {
         <Feather name="x-circle" size={18} color="#111827" />
         <Text style={authStyles.guestButtonText}>Continue as Guest</Text>
       </TouchableOpacity>
+
+      <AuthNetworkModal
+        visible={networkModalVisible}
+        onClose={() => setNetworkModalVisible(false)}
+        onRetry={handleLogin}
+      />
     </AuthScreenShell>
   );
 }

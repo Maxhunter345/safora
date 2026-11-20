@@ -1,4 +1,4 @@
-import { Tabs, useRouter } from 'expo-router';
+import { Tabs, usePathname, useRouter } from 'expo-router';
 import React from 'react';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,6 +9,8 @@ import { HapticTab } from '@/components/haptic-tab';
 import { colors } from '@/src/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useLanguage } from '@/src/i18n/LanguageContext';
+import { useAuth } from '@/src/hooks/useAuth';
+import { TabTransitionGuard } from '@/src/components/common/TabTransitionGuard';
 
 function ScanCenterButton({
   accessibilityLabel,
@@ -48,16 +50,19 @@ function ScanCenterButton({
 
 export default function TabLayout() {
   const router = useRouter();
+  const pathname = usePathname();
   const colorScheme = useColorScheme();
   const insets = useSafeAreaInsets();
   const { t } = useLanguage();
+  const { isGuest } = useAuth();
   const isDark = colorScheme === 'dark';
 
   const bottomPadding = insets.bottom > 0 ? insets.bottom : 8;
   const tabBarHeight = 58 + bottomPadding;
 
   return (
-    <Tabs
+    <View style={styles.container}>
+      <Tabs
       screenOptions={{
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: isDark ? '#94A3B8' : '#64748B',
@@ -137,10 +142,18 @@ export default function TabLayout() {
         }}
       />
     </Tabs>
+    <TabTransitionGuard
+      currentPathname={pathname}
+      isGuest={isGuest}
+    />
+  </View>
   );
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
   scanButtonContainer: {
     flex: 1,
     alignItems: 'center',

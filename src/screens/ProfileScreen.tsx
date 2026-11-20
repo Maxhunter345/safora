@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import {
+    ActivityIndicator,
     Alert,
     ScrollView,
     StyleSheet,
@@ -16,6 +17,8 @@ import { colors, radii, spacing, typography } from "../constants/theme";
 import { useAuth } from "../hooks/useAuth";
 import { useProfiles } from "../hooks/useProfiles";
 import { useLanguage } from "../i18n/LanguageContext";
+import { useToast } from "../context/ToastContext";
+import { checkIsOnline } from "../services/networkQualityService";
 import { AllergenDefinition } from "../types/allergen";
 import { SubProfile } from "../types/profile";
 
@@ -35,6 +38,7 @@ function generateCustomAllergenId() {
 export const ProfileScreen: React.FC = () => {
   const router = useRouter();
   const { t } = useLanguage();
+  const { showToast } = useToast();
   const {
     account,
     subProfiles,
@@ -42,6 +46,7 @@ export const ProfileScreen: React.FC = () => {
     activeAllergens,
     activeProfileId,
     syncError,
+    isSaving,
     switchProfile,
     toggleAllergen,
     removeAllergen,
@@ -181,6 +186,13 @@ export const ProfileScreen: React.FC = () => {
         />
 
         <View style={styles.divider} />
+
+        {isSaving && (
+          <View style={styles.savingBanner}>
+            <ActivityIndicator size="small" color={colors.primary} style={{ marginRight: 8 }} />
+            <Text style={styles.savingText}>{t("connection.saving")}</Text>
+          </View>
+        )}
 
         {syncError && (
           <Text style={{ color: colors.danger, marginBottom: spacing.md }}>
@@ -466,5 +478,21 @@ const styles = StyleSheet.create({
   },
   catalogWrap: {
     marginTop: spacing.md,
+  },
+  savingBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(16, 185, 129, 0.12)",
+    paddingVertical: 8,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.md,
+    marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: "rgba(16, 185, 129, 0.25)",
+  },
+  savingText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.primary,
   },
 });

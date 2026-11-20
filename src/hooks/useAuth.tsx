@@ -6,6 +6,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import {
   loginWithEmail,
@@ -15,6 +16,7 @@ import {
   sendResetPasswordEmail,
   subscribeToAuth,
 } from '../services/authService';
+import { checkIsOnline } from '../services/networkQualityService';
 import { AuthState, UserProfile } from '../types/profile';
 
 const GUEST_USER: UserProfile = {
@@ -86,8 +88,21 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const login = useCallback(async (email: string, password: string) => {
     setError(null);
     setAuthState((prev) => ({ ...prev, isLoading: true }));
+    const normalizedEmail = email.trim().toLowerCase();
+
     try {
       const user = await loginWithEmail(email, password);
+      // Cache credentials locally so user can log in offline if needed in the future
+      await AsyncStorage.setItem(
+        `@safora_offline_auth_${normalizedEmail}`,
+        JSON.stringify({
+          uid: user.uid,
+          email: user.email || normalizedEmail,
+          password,
+          displayName: user.displayName || '',
+        })
+      ).catch(console.warn);
+
       setAuthState({
         isAuthenticated: true,
         isGuest: false,
@@ -95,6 +110,36 @@ export function AuthProvider({ children }: PropsWithChildren) {
         isLoading: false,
       });
     } catch (err) {
+      // If offline, check if account is already cached locally on device
+      const isOnline = await checkIsOnline();
+      if (!isOnline) {
+        try {
+          const cachedRaw = await AsyncStorage.getItem(`@safora_offline_auth_${normalizedEmail}`);
+          if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw);
+            if (cached.password === password) {
+              // Successfully authenticated offline with known local account
+              setAuthState({
+                isAuthenticated: true,
+                isGuest: false,
+                user: toUserProfile(cached.uid, cached.email),
+                isLoading: false,
+              });
+              return;
+            } else {
+              const wrongPassMsg = 'Password yang dimasukkan salah.';
+              setError(wrongPassMsg);
+              setAuthState((prev) => ({ ...prev, isLoading: false }));
+              throw new Error(wrongPassMsg);
+            }
+          }
+        } catch (offlineErr: any) {
+          if (offlineErr?.message === 'Password yang dimasukkan salah.') {
+            throw offlineErr;
+          }
+        }
+      }
+
       setError(mapAuthError(err));
       setAuthState((prev) => ({ ...prev, isLoading: false }));
       throw err;
@@ -104,8 +149,21 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const register = useCallback(async (email: string, password: string, fullName?: string) => {
     setError(null);
     setAuthState((prev) => ({ ...prev, isLoading: true }));
+    const normalizedEmail = email.trim().toLowerCase();
+
     try {
       const user = await registerWithEmail(email, password, fullName);
+      // Cache newly registered credentials for offline fallback
+      await AsyncStorage.setItem(
+        `@safora_offline_auth_${normalizedEmail}`,
+        JSON.stringify({
+          uid: user.uid,
+          email: user.email || normalizedEmail,
+          password,
+          displayName: fullName || user.displayName || '',
+        })
+      ).catch(console.warn);
+
       setAuthState({
         isAuthenticated: true,
         isGuest: false,

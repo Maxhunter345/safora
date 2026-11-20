@@ -25,6 +25,8 @@ import {
 import { useAuth } from "../hooks/useAuth";
 import { useProfiles } from "../hooks/useProfiles";
 import { useLanguage } from "../i18n/LanguageContext";
+import { useToast } from "../context/ToastContext";
+import { checkIsOnline } from "../services/networkQualityService";
 import { updateAccountCredentials } from "../services/authService";
 import { biometricService } from "../services/biometricService";
 import { hapticService } from "../services/hapticService";
@@ -32,6 +34,7 @@ import { hapticService } from "../services/hapticService";
 export const SettingsScreen: React.FC = () => {
   const router = useRouter();
   const { language, setLanguage, t } = useLanguage();
+  const { showToast } = useToast();
   const { user, isGuest } = useAuth();
   const { account, updateAccount } = useProfiles();
 
@@ -103,7 +106,14 @@ export const SettingsScreen: React.FC = () => {
     setIsSaving(true);
     try {
       if (!isGuest && user) {
-        // Authenticated user with Firebase
+        // Authenticated user with Firebase: verify internet connectivity first
+        const isOnline = await checkIsOnline();
+        if (!isOnline) {
+          showToast(t("connection.error"), 1800);
+          setIsSaving(false);
+          return;
+        }
+
         if (
           currentPassword.trim() ||
           newPassword.trim() ||
