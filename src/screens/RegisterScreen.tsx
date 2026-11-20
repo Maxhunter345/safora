@@ -89,6 +89,7 @@ export function RegisterScreen() {
         label="Password"
         placeholder="........"
         secureTextEntry
+        showPasswordToggle
         value={password}
         onChangeText={(value) => {
           clearError();
@@ -100,6 +101,7 @@ export function RegisterScreen() {
         label="Confirm Password"
         placeholder="........"
         secureTextEntry
+        showPasswordToggle
         value={confirmPassword}
         onChangeText={(value) => {
           clearError();

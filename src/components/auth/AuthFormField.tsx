@@ -13,18 +13,21 @@ import { colors, radii, spacing } from '../../constants/theme';
 
 export type AuthFormFieldProps = TextInputProps & {
   label: string;
-  isPassword?: boolean;
+  showPasswordToggle?: boolean;
 };
 
 export function AuthFormField({
   label,
   style,
   secureTextEntry,
-  isPassword,
+  showPasswordToggle = false,
   ...props
 }: AuthFormFieldProps) {
-  const isPasswordField = Boolean(isPassword || secureTextEntry);
   const [showPassword, setShowPassword] = useState(false);
+
+  const effectiveSecureTextEntry = showPasswordToggle
+    ? !showPassword
+    : secureTextEntry;
 
   return (
     <View style={styles.field}>
@@ -32,11 +35,11 @@ export function AuthFormField({
       <View style={styles.inputContainer}>
         <TextInput
           {...props}
-          secureTextEntry={isPasswordField ? !showPassword : secureTextEntry}
+          secureTextEntry={effectiveSecureTextEntry}
           placeholderTextColor={colors.textMuted}
-          style={[styles.input, isPasswordField && styles.inputWithIcon, style]}
+          style={[styles.input, showPasswordToggle && styles.inputWithIcon, style]}
         />
-        {isPasswordField && (
+        {showPasswordToggle && (
           <TouchableOpacity
             style={styles.eyeButton}
             onPress={() => setShowPassword((prev) => !prev)}
