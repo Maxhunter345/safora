@@ -91,7 +91,12 @@ export function LoginScreen() {
         <View style={authStyles.orLine} />
       </View>
 
-      <TouchableOpacity style={authStyles.guestButton} onPress={handleGuest}>
+      <TouchableOpacity
+        style={authStyles.guestButton}
+        onPress={handleGuest}
+        accessibilityRole="button"
+        accessibilityLabel="Continue as Guest"
+      >
         <Feather name="x-circle" size={18} color="#111827" />
         <Text style={authStyles.guestButtonText}>Continue as Guest</Text>
       </TouchableOpacity>

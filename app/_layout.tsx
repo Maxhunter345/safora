@@ -35,7 +35,14 @@ function RootNavigation() {
         router.replace('/welcome');
       }
     } else if (isAuthenticated || isGuest) {
-      if (inAuthGroup) {
+      // Allow reviewing /welcome without aggressive forced redirect to tabs
+      const shouldRedirectToTabs =
+        segments[0] === 'login' ||
+        segments[0] === 'register' ||
+        segments[0] === 'forgot-password' ||
+        segments[0] === 'auth';
+
+      if (shouldRedirectToTabs) {
         router.replace('/');
       }
     }

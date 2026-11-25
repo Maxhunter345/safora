@@ -6,6 +6,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import {
   loginWithEmail,
@@ -16,6 +17,8 @@ import {
   subscribeToAuth,
 } from '../services/authService';
 import { AuthState, UserProfile } from '../types/profile';
+
+const GUEST_STORAGE_KEY = '@safora_is_guest';
 
 const GUEST_USER: UserProfile = {
   id: 'user-guest',
@@ -56,7 +59,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const unsubscribe = subscribeToAuth((firebaseUser) => {
+    let cancelled = false;
+    const unsubscribe = subscribeToAuth(async (firebaseUser) => {
+      if (cancelled) return;
       if (firebaseUser) {
         setAuthState({
           isAuthenticated: true,
@@ -67,26 +72,43 @@ export function AuthProvider({ children }: PropsWithChildren) {
         return;
       }
 
-      setAuthState((prev) => {
-        if (prev.isGuest) {
-          return { ...prev, isLoading: false };
+      try {
+        const storedGuest = await AsyncStorage.getItem(GUEST_STORAGE_KEY);
+        if (cancelled) return;
+        if (storedGuest === 'true') {
+          setAuthState({
+            isAuthenticated: true,
+            isGuest: true,
+            user: GUEST_USER,
+            isLoading: false,
+          });
+          return;
         }
-        return {
+      } catch {
+        // Storage lookup fallback
+      }
+
+      if (!cancelled) {
+        setAuthState({
           isAuthenticated: false,
           isGuest: false,
           user: null,
           isLoading: false,
-        };
-      });
+        });
+      }
     });
 
-    return unsubscribe;
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
     setError(null);
     setAuthState((prev) => ({ ...prev, isLoading: true }));
     try {
+      await AsyncStorage.removeItem(GUEST_STORAGE_KEY).catch(() => {});
       const user = await loginWithEmail(email, password);
       setAuthState({
         isAuthenticated: true,
@@ -105,6 +127,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setError(null);
     setAuthState((prev) => ({ ...prev, isLoading: true }));
     try {
+      await AsyncStorage.removeItem(GUEST_STORAGE_KEY).catch(() => {});
       const user = await registerWithEmail(email, password, fullName);
       setAuthState({
         isAuthenticated: true,
@@ -134,6 +157,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const continueAsGuest = useCallback(() => {
     setError(null);
+    AsyncStorage.setItem(GUEST_STORAGE_KEY, 'true').catch(() => {});
     setAuthState({
       isAuthenticated: true,
       isGuest: true,
@@ -144,6 +168,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const logout = useCallback(async () => {
     setError(null);
+    await AsyncStorage.removeItem(GUEST_STORAGE_KEY).catch(() => {});
     try {
       await logoutFromFirebase();
     } catch {

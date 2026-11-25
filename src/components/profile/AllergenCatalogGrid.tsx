@@ -7,11 +7,15 @@ import { colors, radii, spacing, typography } from "../../constants/theme";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { hapticService } from "../../services/hapticService";
 import { AllergenDefinition } from "../../types/allergen";
+import { CustomAllergen } from "../../types/profile";
 
 export interface AllergenCatalogGridProps {
   activeAllergens: string[];
+  customAllergens?: CustomAllergen[];
   onToggleAllergen: (allergenId: string) => void;
+  onToggleCustomAllergen?: (customId: string) => void;
   onShowInfo: (allergen: AllergenDefinition) => void;
+  onAddCustomPress?: () => void;
 }
 
 interface CustomPillToggleProps {
@@ -48,8 +52,11 @@ const CustomPillToggle: React.FC<CustomPillToggleProps> = ({
 
 export const AllergenCatalogGrid: React.FC<AllergenCatalogGridProps> = ({
   activeAllergens,
+  customAllergens,
   onToggleAllergen,
+  onToggleCustomAllergen,
   onShowInfo,
+  onAddCustomPress,
 }) => {
   const { t } = useLanguage();
 
@@ -58,10 +65,13 @@ export const AllergenCatalogGrid: React.FC<AllergenCatalogGridProps> = ({
     onToggleAllergen(id);
   };
 
+  const handleToggleCustom = (id: string) => {
+    void hapticService.selection();
+    onToggleCustomAllergen?.(id);
+  };
+
   return (
     <View style={styles.container}>
-      <Text style={styles.catalogSubtitle}>{t("profile.catalogHint")}</Text>
-
       <View style={styles.optionsList}>
         {STANDARD_ALLERGENS.map((allergen) => {
           const isSelected = activeAllergens.some(
@@ -119,19 +129,110 @@ export const AllergenCatalogGrid: React.FC<AllergenCatalogGridProps> = ({
             </View>
           );
         })}
+
+        {/* Custom Allergens Section */}
+        {customAllergens && customAllergens.length > 0 && (
+          <>
+            <View style={styles.customSectionHeader}>
+              <Text style={styles.customSectionTitle}>Alergen Kustom</Text>
+              <Text style={styles.customSectionSubtitle}>
+                Bahan tambahan yang kamu atur sendiri
+              </Text>
+            </View>
+
+            {customAllergens.map((ca) => {
+              const isEnabled = ca.enabled !== false;
+              const customDef: AllergenDefinition = {
+                id: ca.id,
+                name: ca.name,
+                icon: ca.icon || "🏷️",
+                category: "Kustom",
+                derivatives: ca.derivatives || [ca.name.toLowerCase()],
+                description:
+                  ca.description ||
+                  "Alergen kustom yang dipantau secara otomatis saat pemindaian komposisi makanan.",
+              };
+
+              return (
+                <View
+                  key={ca.id}
+                  style={[
+                    styles.optionRow,
+                    isEnabled && styles.optionRowActive,
+                  ]}
+                >
+                  {/* Left: Custom Icon */}
+                  <View style={styles.iconContainer}>
+                    <Text style={styles.iconEmoji}>{ca.icon || "🏷️"}</Text>
+                  </View>
+
+                  {/* Center: Custom Name & Subtitle */}
+                  <TouchableOpacity
+                    style={styles.nameContainer}
+                    onPress={() => handleToggleCustom(ca.id)}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.optionName}>{ca.name}</Text>
+                    <Text style={styles.optionCategory}>Kustom</Text>
+                  </TouchableOpacity>
+
+                  {/* Right: Toggle + Chevron */}
+                  <View style={styles.rightActionsRow}>
+                    <CustomPillToggle
+                      checked={isEnabled}
+                      onToggle={() => handleToggleCustom(ca.id)}
+                      activeColor={colors.primary}
+                      inactiveColor="#94A3B8"
+                    />
+
+                    <TouchableOpacity
+                      style={styles.chevronBtn}
+                      onPress={() => onShowInfo(customDef)}
+                      hitSlop={{ top: 12, bottom: 12, left: 6, right: 12 }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${t("common.info")} ${ca.name}`}
+                    >
+                      <Feather
+                        name="chevron-right"
+                        size={20}
+                        color="#94A3B8"
+                      />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              );
+            })}
+          </>
+        )}
+
+        {/* Add Custom Allergen Button */}
+        {onAddCustomPress && (
+          <TouchableOpacity
+            style={styles.addCustomBtn}
+            onPress={() => {
+              void hapticService.selection();
+              onAddCustomPress();
+            }}
+            activeOpacity={0.8}
+          >
+            <View style={styles.addCustomIconCircle}>
+              <Feather name="plus" size={20} color={colors.primary} />
+            </View>
+            <View style={styles.addCustomTextWrap}>
+              <Text style={styles.addCustomBtnTitle}>Tambah Alergen Kustom</Text>
+              <Text style={styles.addCustomBtnSubtitle}>
+                Atur nama, logo, dan penjelasan bahan sendiri
+              </Text>
+            </View>
+          </TouchableOpacity>
+        )}
       </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    marginTop: spacing.xs,
-  },
-  catalogSubtitle: {
-    ...typography.subtitle,
-    marginBottom: spacing.md,
-  },
+  container: {},
   optionsList: {
     gap: spacing.sm,
   },
@@ -209,5 +310,52 @@ const styles = StyleSheet.create({
     height: 36,
     alignItems: "center",
     justifyContent: "center",
+  },
+  customSectionHeader: {
+    marginTop: spacing.lg,
+    marginBottom: spacing.xs,
+  },
+  customSectionTitle: {
+    ...typography.subtitleBold,
+    color: colors.textPrimary,
+    fontSize: 15,
+  },
+  customSectionSubtitle: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  addCustomBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 1.5,
+    borderColor: "#CBD5E1",
+    borderStyle: "dashed",
+    backgroundColor: "#F8FAFC",
+    marginTop: spacing.md,
+    gap: spacing.md,
+  },
+  addCustomIconCircle: {
+    width: 42,
+    height: 42,
+    borderRadius: radii.md,
+    backgroundColor: "#E6F4FE",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  addCustomTextWrap: {
+    flex: 1,
+  },
+  addCustomBtnTitle: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.primary,
+  },
+  addCustomBtnSubtitle: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 2,
   },
 });

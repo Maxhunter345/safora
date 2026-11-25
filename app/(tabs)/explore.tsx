@@ -17,6 +17,7 @@ export default function HistoryTabScreen() {
           <ResultScreen
             result={selectedRecord.result}
             profileName={selectedRecord.profileName}
+            productName={selectedRecord.productName}
             onGoBack={() => setSelectedRecord(null)}
           />
         </Modal>

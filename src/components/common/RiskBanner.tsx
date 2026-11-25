@@ -93,6 +93,9 @@ export const RiskBanner: React.FC<RiskBannerProps> = ({
             >
               <Text style={styles.allergenPillText}>
                 {m.allergenName}: &ldquo;{m.matchedWord}&rdquo;
+                {m.matchedProfiles && m.matchedProfiles.length > 0
+                  ? ` (${m.matchedProfiles.join(", ")})`
+                  : ""}
               </Text>
             </View>
           ))}

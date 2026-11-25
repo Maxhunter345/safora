@@ -24,6 +24,7 @@ export interface MatchedAllergen {
   isDerivative: boolean;
   isPrecautionary: boolean; // e.g. "may contain", "processed in facility"
   severity: AllergenSeverity;
+  matchedProfiles?: string[]; // Names of the active profiles affected, e.g. ['Saya', 'Anak']
 }
 
 export interface HighlightToken {
@@ -31,6 +32,7 @@ export interface HighlightToken {
   isDangerous: boolean;
   isWarning: boolean;
   matchedAllergenName?: string;
+  matchedProfiles?: string[]; // Names of profiles affected
 }
 
 export interface AllergenAnalysisResult {

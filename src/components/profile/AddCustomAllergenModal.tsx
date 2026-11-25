@@ -1,0 +1,456 @@
+import { Feather } from "@expo/vector-icons";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  Keyboard,
+  LayoutAnimation,
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  TouchableWithoutFeedback,
+  UIManager,
+  View,
+  useWindowDimensions,
+} from "react-native";
+
+import { colors, radii, spacing, typography } from "../../constants/theme";
+import { useLanguage } from "../../i18n/LanguageContext";
+
+if (
+  Platform.OS === "android" &&
+  UIManager.setLayoutAnimationEnabledExperimental
+) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
+const PRESET_ICONS = [
+  "☕", "🍓", "🍫", "🥑", "🍯", "🥩", "🐟", "🌶️",
+  "🍵", "🧀", "🍤", "🍄", "🥜", "🥛", "🍞", "🥝",
+  "🍍", "🥥", "🌽", "🧄", "🧅", "🍎", "🍌", "🍗",
+  "🍷", "🍺", "🏷️",
+];
+
+export interface AddCustomAllergenModalProps {
+  visible: boolean;
+  onClose: () => void;
+  onSave: (name: string, icon: string, description: string, derivatives: string[]) => void;
+}
+
+export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
+  visible,
+  onClose,
+  onSave,
+}) => {
+  const { t } = useLanguage();
+  const { height: windowHeight } = useWindowDimensions();
+  const [name, setName] = useState("");
+  const [selectedIcon, setSelectedIcon] = useState("☕");
+  const [derivativesText, setDerivativesText] = useState("");
+  const [description, setDescription] = useState("");
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const scrollViewRef = useRef<ScrollView>(null);
+
+  useEffect(() => {
+    const showEvent =
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent =
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      try {
+        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      } catch {
+        // Fallback
+      }
+      setKeyboardHeight(e.endCoordinates.height);
+    });
+
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      try {
+        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      } catch {
+        // Fallback
+      }
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  const handleSave = () => {
+    const trimmedName = name.trim();
+    if (!trimmedName) return;
+    Keyboard.dismiss();
+    const parsedDerivatives = derivativesText
+      .split(/[,;\n]/)
+      .map((d) => d.trim().toLowerCase())
+      .filter(Boolean);
+    onSave(trimmedName, selectedIcon, description.trim(), parsedDerivatives);
+    setName("");
+    setDerivativesText("");
+    setDescription("");
+    setSelectedIcon("☕");
+    onClose();
+  };
+
+  const handleCancel = () => {
+    Keyboard.dismiss();
+    setName("");
+    setDerivativesText("");
+    setDescription("");
+    setSelectedIcon("☕");
+    onClose();
+  };
+
+  const isFloating = keyboardHeight > 0;
+  const floatingMaxHeight = isFloating
+    ? Math.max(280, windowHeight - keyboardHeight - 40)
+    : "92%";
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      statusBarTranslucent={true}
+      onRequestClose={handleCancel}
+    >
+      <View
+        style={[
+          styles.overlay,
+          isFloating && {
+            justifyContent: "flex-end",
+            paddingBottom: keyboardHeight + (Platform.OS === "android" ? 14 : 8),
+          },
+        ]}
+      >
+        {/* Backdrop: Tap anywhere outside to dismiss keyboard */}
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+          <View style={StyleSheet.absoluteFill} />
+        </TouchableWithoutFeedback>
+
+        <View
+          style={[
+            styles.card,
+            { maxHeight: floatingMaxHeight },
+            isFloating && styles.cardFloating,
+          ]}
+        >
+          {/* Header */}
+          <View style={styles.header}>
+            <View style={styles.headerTitleWrap}>
+              <Text style={styles.title}>Tambah Alergen Kustom</Text>
+              <Text style={styles.subtitle}>
+                Atur nama, logo, dan penjelasan bahan yang ingin kamu hindari.
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={handleCancel}
+              hitSlop={12}
+              accessibilityLabel={t("common.close")}
+              style={styles.closeIconBtn}
+            >
+              <Feather name="x" size={20} color={colors.textPrimary} />
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView
+            ref={scrollViewRef}
+            style={styles.scrollView}
+            showsVerticalScrollIndicator={true}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.scrollContent}
+          >
+            {/* Field 1: Nama Alergen */}
+            <View style={styles.formGroup}>
+              <Text style={styles.fieldLabel}>Nama Alergen *</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Misal: Kopi, Stroberi, MSG..."
+                placeholderTextColor={colors.textMuted}
+                value={name}
+                onChangeText={setName}
+                autoFocus={false}
+                returnKeyType="next"
+                onFocus={() => {
+                  scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+                }}
+              />
+            </View>
+
+            {/* Field 2: Pilih Logo / Ikon (Grid Lengkap) */}
+            <View style={styles.formGroup}>
+              <View style={styles.iconHeaderRow}>
+                <Text style={styles.fieldLabel}>Pilih Logo / Ikon</Text>
+                <Text style={styles.selectedIconPreview}>
+                  Terpilih: {selectedIcon}
+                </Text>
+              </View>
+              <Text style={styles.fieldHint}>
+                Pilih ikon yang paling menggambarkan bahan makanan ini:
+              </Text>
+              <View style={styles.iconGrid}>
+                {PRESET_ICONS.map((icon) => {
+                  const isSelected = selectedIcon === icon;
+                  return (
+                    <TouchableOpacity
+                      key={icon}
+                      style={[
+                        styles.iconChoice,
+                        isSelected && styles.iconChoiceSelected,
+                      ]}
+                      onPress={() => setSelectedIcon(icon)}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.iconEmoji}>{icon}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* Field 3: Turunan Tersembunyi / Nama Lain (Opsional) */}
+            <View style={styles.formGroup}>
+              <Text style={styles.fieldLabel}>Turunan Tersembunyi / Nama Lain (Opsional)</Text>
+              <Text style={styles.fieldHint}>
+                Kata turunan yang ingin ikut dicocokkan pemindai (pisahkan dengan koma):
+              </Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Misal: espresso, kafein, robusta, latte"
+                placeholderTextColor={colors.textMuted}
+                value={derivativesText}
+                onChangeText={setDerivativesText}
+                autoCapitalize="none"
+                returnKeyType="next"
+                onFocus={() => {
+                  setTimeout(() => {
+                    scrollViewRef.current?.scrollTo({ y: 160, animated: true });
+                  }, 120);
+                }}
+              />
+            </View>
+
+            {/* Field 4: Penjelasan / Deskripsi (Opsional) */}
+            <View style={styles.formGroup}>
+              <Text style={styles.fieldLabel}>Penjelasan / Catatan (Opsional)</Text>
+              <TextInput
+                style={[styles.input, styles.textArea]}
+                placeholder="Misal: Menyebabkan reaksi gatal, jantung berdebar, atau asam lambung..."
+                placeholderTextColor={colors.textMuted}
+                value={description}
+                onChangeText={setDescription}
+                multiline={true}
+                numberOfLines={3}
+                textAlignVertical="top"
+                onFocus={() => {
+                  setTimeout(() => {
+                    scrollViewRef.current?.scrollToEnd({ animated: true });
+                  }, 120);
+                }}
+              />
+            </View>
+          </ScrollView>
+
+          {/* Actions */}
+          <View style={styles.actionRow}>
+            <TouchableOpacity
+              style={styles.cancelBtn}
+              onPress={handleCancel}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.cancelBtnText}>{t("common.cancel")}</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.saveBtn,
+                !name.trim() && styles.saveBtnDisabled,
+              ]}
+              onPress={handleSave}
+              disabled={!name.trim()}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.saveBtnText}>{t("common.save")}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    justifyContent: "center",
+    padding: spacing.md,
+    backgroundColor: "rgba(15, 23, 42, 0.6)",
+  },
+  card: {
+    width: "100%",
+    maxWidth: 440,
+    alignSelf: "center",
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.sm,
+    borderRadius: radii.md,
+    backgroundColor: "#FFFFFF",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 8,
+    display: "flex",
+    flexDirection: "column",
+  },
+  cardFloating: {
+    elevation: 16,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: -6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 18,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+  },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    marginBottom: spacing.xs,
+  },
+  headerTitleWrap: {
+    flex: 1,
+    paddingRight: spacing.sm,
+  },
+  title: {
+    ...typography.titleSection,
+    color: colors.textPrimary,
+    fontSize: 17,
+  },
+  subtitle: {
+    ...typography.subtitle,
+    marginTop: 2,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  closeIconBtn: {
+    padding: spacing.xs,
+  },
+  scrollView: {
+    flexGrow: 1,
+    flexShrink: 1,
+  },
+  scrollContent: {
+    paddingVertical: spacing.xs,
+    paddingBottom: spacing.md,
+  },
+  formGroup: {
+    marginBottom: spacing.sm,
+  },
+  fieldLabel: {
+    ...typography.subtitleBold,
+    color: colors.textPrimary,
+    fontSize: 13,
+    marginBottom: 4,
+  },
+  iconHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  selectedIconPreview: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: colors.primary,
+  },
+  fieldHint: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginBottom: 6,
+  },
+  iconGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    paddingVertical: 2,
+  },
+  iconChoice: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.sm,
+    borderWidth: 1.5,
+    borderColor: "#E2E8F0",
+    backgroundColor: "#F8FAFC",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  iconChoiceSelected: {
+    borderWidth: 2,
+    borderColor: colors.primary,
+    backgroundColor: "#E0F2FE",
+  },
+  iconEmoji: {
+    fontSize: 22,
+  },
+  input: {
+    minHeight: 44,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    borderRadius: radii.sm,
+    backgroundColor: "#F8FAFC",
+    color: colors.textPrimary,
+    fontSize: 14,
+  },
+  textArea: {
+    minHeight: 70,
+  },
+  actionRow: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: "#E2E8F0",
+  },
+  cancelBtn: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 10,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cancelBtnText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.textSecondary,
+  },
+  saveBtn: {
+    paddingHorizontal: spacing.xl,
+    paddingVertical: 10,
+    borderRadius: radii.sm,
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  saveBtnDisabled: {
+    backgroundColor: "#CBD5E1",
+  },
+  saveBtnText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "700",
+  },
+});

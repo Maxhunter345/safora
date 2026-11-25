@@ -1,29 +1,26 @@
+import { Feather } from "@expo/vector-icons";
 import React, { useEffect } from "react";
 import {
-    ScrollView,
-    Share,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
 import { Button } from "../components/common/Button";
-import { RiskBanner } from "../components/common/RiskBanner";
 import { DangerHighlightText } from "../components/results/DangerHighlightText";
-import {
-    colors,
-    radii,
-    spacing,
-    typography
-} from "../constants/theme";
+import { colors, radii, spacing, typography } from "../constants/theme";
 import { useLanguage } from "../i18n/LanguageContext";
-import { AllergenAnalysisResult } from "../types/allergen";
 import { hapticService } from "../services/hapticService";
+import { AllergenAnalysisResult } from "../types/allergen";
 
 export interface ResultScreenProps {
   result: AllergenAnalysisResult;
   profileName: string;
+  productName?: string;
   onGoBack: () => void;
   onScanAnother?: () => void;
   onSaveToHistory?: () => void;
@@ -32,103 +29,204 @@ export interface ResultScreenProps {
 export const ResultScreen: React.FC<ResultScreenProps> = ({
   result,
   profileName,
+  productName,
   onGoBack,
   onScanAnother,
   onSaveToHistory,
 }) => {
   const { t } = useLanguage();
   const isDanger = result.overallRisk === "DANGER";
+  const isWarning = result.overallRisk === "WARNING";
+  const isSafe = result.overallRisk === "SAFE";
 
   useEffect(() => {
-    if (result.overallRisk === "DANGER") {
+    if (isDanger) {
       hapticService.danger();
-    } else if (result.overallRisk === "WARNING") {
+    } else if (isWarning) {
       hapticService.warning();
     } else {
       hapticService.success();
     }
-  }, [result.overallRisk]);
+  }, [isDanger, isWarning]);
 
   const handleShare = () => {
+    const dangerousItems =
+      result.matchedAllergens.map((m) => m.matchedWord).join(", ") || "None";
     Share.share({
-      title: `Allergen Report: ${result.overallRisk}`,
-      message: `Allergen Scan Result for ${profileName}: ${result.overallRisk}\nDangerous items: ${
-        result.matchedAllergens.map((m) => m.matchedWord).join(", ") || "None"
-      }\nText: ${result.rawText}`,
+      title: `${productName || "Product"} - Allergen Evaluation: ${result.overallRisk}`,
+      message: `Hasil Evaluasi Alergen untuk ${productName ? `"${productName}"` : "Produk"}\nProfil: ${profileName}\nStatus: ${result.overallRisk}\nBahan terdeteksi: ${dangerousItems}\nKomposisi: ${result.rawText}`,
     });
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
       <View style={styles.container}>
         {/* Navigation Bar */}
         <View style={styles.navBar}>
-          <TouchableOpacity onPress={onGoBack} style={styles.backBtn}>
-            <Text style={styles.backBtnText}>←</Text>
+          <TouchableOpacity
+            onPress={onGoBack}
+            style={styles.navBtn}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t("common.back")}
+          >
+            <Feather name="arrow-left" size={18} color={colors.textPrimary} />
           </TouchableOpacity>
 
           <View style={styles.navTitleContainer}>
-            <Text style={styles.navTitle}>{t("result.analysisResults")}</Text>
-            <Text style={styles.navSubtitle}>
-              {t("result.processedIn")} {result.executionTimeMs}ms
+            <Text style={styles.navTitle} numberOfLines={1}>
+              {productName || t("result.analysisResults")}
+            </Text>
+            <Text style={styles.navSubtitle} numberOfLines={1}>
+              {profileName}
             </Text>
           </View>
 
-          <TouchableOpacity onPress={handleShare} style={styles.shareBtn}>
-            <Text style={styles.shareBtnText}>{t("common.share")}</Text>
+          <TouchableOpacity
+            onPress={handleShare}
+            style={styles.navBtn}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t("common.share")}
+          >
+            <Feather name="share-2" size={17} color={colors.textPrimary} />
           </TouchableOpacity>
         </View>
 
         <ScrollView
+          style={styles.scrollArea}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          {/* Visual risk banner */}
-          <RiskBanner
-            riskLevel={result.overallRisk}
-            matchedAllergens={result.matchedAllergens}
-            profileName={profileName}
-          />
-
-          {/* Section: Offending Ingredients Details */}
-          {result.matchedAllergens.length > 0 && (
-            <View style={styles.dangerDetailCard}>
-              <Text style={styles.cardHeader}>
-                {isDanger
-                  ? `⚠️ ${t("result.criticalAllergens")}`
-                  : `⚠️ ${t("result.precautionaryAllergens")}`}
-              </Text>
-
-              {result.matchedAllergens.map((item, idx) => (
-                <View
-                  key={`${item.allergenId}-${idx}`}
-                  style={styles.allergenDetailRow}
+          {/* 1. Unified Verdict Card (React Native Reusables / shadcn Pattern) */}
+          <View style={styles.card}>
+            {/* Verdict Header Line */}
+            <View style={styles.verdictHeader}>
+              <View
+                style={[
+                  styles.badge,
+                  isDanger && styles.badgeDanger,
+                  isWarning && styles.badgeWarning,
+                  isSafe && styles.badgeSafe,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.badgeText,
+                    isDanger && styles.badgeTextDanger,
+                    isWarning && styles.badgeTextWarning,
+                    isSafe && styles.badgeTextSafe,
+                  ]}
                 >
-                  <View style={styles.bulletDot} />
-                  <View style={styles.allergenDetailTextWrap}>
-                    <Text style={styles.offendingWord}>
-                      &ldquo;{item.matchedWord}&rdquo;
-                    </Text>
-                    <Text style={styles.offendingRelation}>
-                      {item.isDerivative
-                        ? `(Derivative / Hidden component of ${item.allergenName})`
-                        : `(Direct ${item.allergenName})`}
-                    </Text>
-                  </View>
-                </View>
-              ))}
-            </View>
-          )}
-
-          {/* Extracted packaging text with highlights */}
-          <View style={styles.extractedTextCard}>
-            <View style={styles.cardTitleRow}>
-              <Text style={styles.cardHeader}>{t("result.extractedText")}</Text>
-              <View style={styles.highlightBadge}>
-                <Text style={styles.highlightBadgeText}>
-                  {t("result.redDangerous")}
+                  {isDanger
+                    ? t("history.filter.danger")
+                    : isWarning
+                      ? t("history.filter.warning")
+                      : t("history.filter.safe")}
                 </Text>
               </View>
+
+              <View style={styles.profileBadge}>
+                <Feather name="users" size={11} color={colors.textSecondary} />
+                <Text style={styles.profileBadgeText} numberOfLines={1}>
+                  {profileName}
+                </Text>
+              </View>
+            </View>
+
+            {/* Verdict Headline & Description */}
+            <Text style={styles.verdictTitle}>
+              {isDanger
+                ? t("result.dangerVerdictTitle")
+                : isWarning
+                  ? t("result.warningVerdictTitle")
+                  : t("result.safeVerdictTitle")}
+            </Text>
+            <Text style={styles.verdictDesc}>
+              {isDanger
+                ? t("result.dangerVerdictDesc")
+                : isWarning
+                  ? t("result.warningVerdictDesc")
+                  : t("result.safeVerdictDesc")}
+            </Text>
+
+            {/* Detected Allergens Breakdown List */}
+            {result.matchedAllergens.length > 0 && (
+              <View style={styles.allergensSection}>
+                <View style={styles.divider} />
+                <Text style={styles.sectionCaption}>
+                  {isDanger
+                    ? t("result.criticalAllergens")
+                    : t("result.precautionaryAllergens")}
+                </Text>
+
+                <View style={styles.allergensList}>
+                  {result.matchedAllergens.map((item, idx) => {
+                    const isItemWarning =
+                      item.isPrecautionary ||
+                      item.severity === "MODERATE" ||
+                      isWarning;
+
+                    return (
+                      <View
+                        key={`${item.allergenId}-${idx}`}
+                        style={[
+                          styles.allergenRow,
+                          idx < result.matchedAllergens.length - 1 &&
+                            styles.allergenRowBorder,
+                        ]}
+                      >
+                        <View style={styles.allergenLeftCol}>
+                          <View
+                            style={[
+                              styles.statusDot,
+                              isItemWarning
+                                ? styles.statusDotWarning
+                                : styles.statusDotDanger,
+                            ]}
+                          />
+                          <View style={{ flex: 1 }}>
+                            <Text style={styles.offendingWord}>
+                              &ldquo;{item.matchedWord}&rdquo;
+                            </Text>
+                            <Text style={styles.offendingType}>
+                              {item.isDerivative
+                                ? `Turunan tersembunyi (${item.allergenName})`
+                                : `Alergen utama (${item.allergenName})`}
+                            </Text>
+                          </View>
+                        </View>
+
+                        {/* Profile Attribution Chip */}
+                        {item.matchedProfiles &&
+                          item.matchedProfiles.length > 0 && (
+                            <View style={styles.affectedProfileChip}>
+                              <Text style={styles.affectedProfileText}>
+                                {item.matchedProfiles.join(", ")}
+                              </Text>
+                            </View>
+                          )}
+                      </View>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+          </View>
+
+          {/* 2. Detected Composition Card */}
+          <View style={styles.card}>
+            <View style={styles.cardHeaderRow}>
+              <Text style={styles.cardSectionTitle}>
+                {t("result.extractedText")}
+              </Text>
+              {result.matchedAllergens.length > 0 && (
+                <View style={styles.badgeDangerMicro}>
+                  <Text style={styles.badgeDangerMicroText}>
+                    {t("result.redDangerous")}
+                  </Text>
+                </View>
+              )}
             </View>
 
             <DangerHighlightText
@@ -137,17 +235,19 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
             />
           </View>
 
-          {/* Section: Safe Ingredients Breakdown */}
+          {/* 3. Other Safe Ingredients Card */}
           {result.safeIngredients.length > 0 && (
-            <View style={styles.safeSectionCard}>
-              <Text style={styles.safeHeader}>
-                ✓ {t("result.unmatchedIngredients")} (
-                {result.safeIngredients.length})
-              </Text>
-              <View style={styles.safeChipsRow}>
+            <View style={styles.card}>
+              <View style={styles.cardHeaderRow}>
+                <Text style={styles.cardSectionTitle}>
+                  {t("result.unmatchedIngredients")} ({result.safeIngredients.length})
+                </Text>
+              </View>
+
+              <View style={styles.safeChipsWrap}>
                 {result.safeIngredients.map((item, idx) => (
-                  <View key={`safe-${idx}`} style={styles.safeChip}>
-                    <Text style={styles.safeChipText}>{item}</Text>
+                  <View key={`safe-${idx}`} style={styles.safeIngredientChip}>
+                    <Text style={styles.safeIngredientText}>{item}</Text>
                   </View>
                 ))}
               </View>
@@ -158,7 +258,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
         {/* Action Footer */}
         <View style={styles.footer}>
           <Button
-            title={t("common.scanAnother")}
+            title={onScanAnother ? t("common.scanAnother") : t("common.back")}
             onPress={onScanAnother || onGoBack}
             variant="primary"
             style={styles.primaryBtn}
@@ -167,6 +267,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
             <TouchableOpacity
               onPress={onSaveToHistory}
               style={styles.saveHistoryBtn}
+              activeOpacity={0.8}
             >
               <Text style={styles.saveHistoryText}>
                 ✓ {t("result.savedHistory")}
@@ -182,7 +283,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: "#F8FAFC",
   },
   container: {
     flex: 1,
@@ -192,155 +293,259 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.surface,
+    paddingVertical: spacing.sm,
+    backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: "#E2E8F0",
   },
-  backBtn: {
+  navBtn: {
     width: 36,
     height: 36,
-    borderRadius: radii.pill,
-    backgroundColor: colors.borderLight,
+    borderRadius: radii.md,
+    backgroundColor: "#F1F5F9",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
     alignItems: "center",
     justifyContent: "center",
   },
-  backBtnText: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: colors.textPrimary,
-  },
   navTitleContainer: {
+    flex: 1,
     alignItems: "center",
+    paddingHorizontal: spacing.sm,
   },
   navTitle: {
-    ...typography.h3,
+    fontSize: 15,
+    fontWeight: "700",
+    color: colors.textPrimary,
   },
   navSubtitle: {
-    ...typography.caption,
-    color: colors.primary,
-    fontWeight: "700",
+    fontSize: 11.5,
+    color: colors.textSecondary,
+    fontWeight: "500",
+    marginTop: 1,
   },
-  shareBtn: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 6,
-  },
-  shareBtnText: {
-    color: colors.primary,
-    fontWeight: "700",
-    fontSize: 14,
-  },
-  scrollContent: {
-    padding: spacing.lg,
-    paddingBottom: 30,
-  },
-  dangerDetailCard: {
-    backgroundColor: colors.dangerLight,
-    borderRadius: radii.lg,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.dangerBorder,
-    marginBottom: spacing.lg,
-  },
-  cardHeader: {
-    ...typography.bodyBold,
-    color: colors.textPrimary,
-    marginBottom: spacing.sm,
-  },
-  allergenDetailRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    marginBottom: 6,
-  },
-  bulletDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.danger,
-    marginTop: 6,
-    marginRight: 8,
-  },
-  allergenDetailTextWrap: {
+  scrollArea: {
     flex: 1,
   },
-  offendingWord: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: colors.dangerDark,
+  scrollContent: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xxl,
+    gap: spacing.md,
   },
-  offendingRelation: {
-    fontSize: 12,
-    color: colors.textSecondary,
+  /* shadcn Card Container */
+  card: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    padding: spacing.md,
+    shadowColor: "#0F172A",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.03,
+    shadowRadius: 3,
+    elevation: 1,
   },
-  extractedTextCard: {
-    marginBottom: spacing.lg,
-  },
-  cardTitleRow: {
+  verdictHeader: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: spacing.sm,
+    justifyContent: "space-between",
+    gap: 8,
   },
-  highlightBadge: {
-    backgroundColor: colors.dangerLight,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+  badge: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
     borderRadius: radii.pill,
     borderWidth: 1,
-    borderColor: colors.dangerBorder,
   },
-  highlightBadgeText: {
+  badgeDanger: {
+    backgroundColor: "#FEF2F2",
+    borderColor: "#FECACA",
+  },
+  badgeWarning: {
+    backgroundColor: "#FFFBEB",
+    borderColor: "#FDE68A",
+  },
+  badgeSafe: {
+    backgroundColor: "#ECFDF5",
+    borderColor: "#A7F3D0",
+  },
+  badgeText: {
     fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 0.4,
+  },
+  badgeTextDanger: {
+    color: colors.danger,
+  },
+  badgeTextWarning: {
+    color: colors.warningDark,
+  },
+  badgeTextSafe: {
+    color: colors.safeDark,
+  },
+  profileBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#F1F5F9",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    maxWidth: 180,
+  },
+  profileBadgeText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: colors.textSecondary,
+  },
+  verdictTitle: {
+    fontSize: 17,
+    fontWeight: "700",
+    color: colors.textPrimary,
+    marginTop: spacing.sm,
+    marginBottom: 2,
+  },
+  verdictDesc: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.textSecondary,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: "#F1F5F9",
+    marginVertical: spacing.md,
+  },
+  allergensSection: {
+    marginTop: 2,
+  },
+  sectionCaption: {
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
+    color: colors.textMuted,
+    marginBottom: spacing.xs,
+  },
+  allergensList: {
+    backgroundColor: "#F8FAFC",
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: "#F1F5F9",
+    overflow: "hidden",
+  },
+  allergenRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 9,
+    paddingHorizontal: 10,
+    gap: 8,
+  },
+  allergenRowBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: "#F1F5F9",
+  },
+  allergenLeftCol: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flex: 1,
+  },
+  statusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  statusDotDanger: {
+    backgroundColor: colors.danger,
+  },
+  statusDotWarning: {
+    backgroundColor: colors.warning,
+  },
+  offendingWord: {
+    fontSize: 13.5,
+    fontWeight: "700",
+    color: colors.textPrimary,
+  },
+  offendingType: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginTop: 1,
+  },
+  affectedProfileChip: {
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  affectedProfileText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: colors.textSecondary,
+  },
+  cardHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: spacing.sm,
+  },
+  cardSectionTitle: {
+    fontSize: 13.5,
+    fontWeight: "700",
+    color: colors.textPrimary,
+  },
+  badgeDangerMicro: {
+    backgroundColor: "#FEF2F2",
+    borderWidth: 1,
+    borderColor: "#FECACA",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  badgeDangerMicroText: {
+    fontSize: 10.5,
     fontWeight: "700",
     color: colors.danger,
   },
-  safeSectionCard: {
-    backgroundColor: colors.surface,
-    padding: spacing.md,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: spacing.lg,
-  },
-  safeHeader: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.safeDark,
-    marginBottom: spacing.sm,
-  },
-  safeChipsRow: {
+  safeChipsWrap: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 6,
   },
-  safeChip: {
-    backgroundColor: colors.safeLight,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: radii.sm,
+  safeIngredientChip: {
+    backgroundColor: "#F8FAFC",
     borderWidth: 1,
-    borderColor: colors.safeBorder,
+    borderColor: "#E2E8F0",
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 6,
   },
-  safeChipText: {
+  safeIngredientText: {
     fontSize: 12,
-    color: colors.safeDark,
+    color: colors.textSecondary,
+    fontWeight: "500",
   },
   footer: {
-    padding: spacing.lg,
-    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    backgroundColor: "#FFFFFF",
     borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopColor: "#E2E8F0",
+    gap: 8,
   },
   primaryBtn: {
-    marginBottom: 8,
+    width: "100%",
   },
   saveHistoryBtn: {
     alignItems: "center",
-    paddingVertical: 4,
+    paddingVertical: 6,
   },
   saveHistoryText: {
-    ...typography.caption,
-    color: colors.safeDark,
+    fontSize: 12,
     fontWeight: "600",
+    color: colors.safe,
   },
 });

@@ -22,16 +22,20 @@ export type AccountDetails = {
 type ProfileContextValue = {
   account: AccountDetails;
   subProfiles: SubProfile[];
+  enabledProfiles: SubProfile[];
   activeProfile: SubProfile | null;
   activeAllergens: string[];
   activeProfileId: string;
   syncError: string | null;
   switchProfile: (id: string) => void;
+  toggleSubProfileEnabled: (id: string) => void;
+  setSubProfileEnabled: (id: string, enabled: boolean) => void;
   toggleAllergen: (allergenId: string) => void;
   removeAllergen: (allergenId: string) => void;
   addAllergen: (allergenId: string) => void;
   addCustomAllergen: (allergen: CustomAllergen) => void;
   removeCustomAllergen: (id: string) => void;
+  toggleCustomAllergen: (id: string) => void;
   addSubProfile: (name: string, relationship: SubProfile['relationship'], initialAllergens?: string[]) => void;
   updateSubProfile: (id: string, name: string, relationship: SubProfile['relationship']) => void;
   deleteSubProfile: (id: string) => void;
@@ -86,8 +90,20 @@ export function ProfileProvider({ children }: PropsWithChildren) {
           const legacyMock = Array.isArray(parsed) && parsed.some(
             (p: SubProfile) => p.id === 'sub-self' && p.name?.includes('Murni')
           );
-          replaceProfiles(Array.isArray(parsed) && !legacyMock ? parsed : []);
-          replaceActiveId(!legacyMock ? rawActiveId || '' : '');
+          const initialProfiles = Array.isArray(parsed) && !legacyMock && parsed.length > 0
+            ? parsed
+            : [{
+                id: 'sub-self',
+                name: 'Saya',
+                avatar: 'user',
+                relationship: 'Self' as const,
+                allergens: [],
+                customAllergens: [],
+                enabled: true,
+                createdAt: Date.now(),
+              }];
+          replaceProfiles(initialProfiles);
+          replaceActiveId(rawActiveId && initialProfiles.some(p => p.id === rawActiveId) ? rawActiveId : initialProfiles[0].id);
           const savedAccount = rawAccount ? JSON.parse(rawAccount) : null;
           if (savedAccount && savedAccount.name !== 'Murni') setAccount(savedAccount);
         } catch (error) {
@@ -206,18 +222,28 @@ export function ProfileProvider({ children }: PropsWithChildren) {
 
   const editProfile = useCallback((id: string, edit: (profile: SubProfile) => SubProfile) => {
     const current = profilesRef.current;
-    const previous = current.find((profile) => profile.id === id);
+    const targetId = id || activeProfileId || activeIdRef.current || current[0]?.id;
+    if (!targetId) return;
+    const previous = current.find((profile) => profile.id === targetId);
     if (!previous) return;
     const nextProfile = edit(previous);
-    replaceProfiles(current.map((profile) => profile.id === id ? nextProfile : profile));
+    replaceProfiles(current.map((profile) => profile.id === targetId ? nextProfile : profile));
     saveProfile(nextProfile);
-  }, [replaceProfiles, saveProfile]);
+  }, [replaceProfiles, saveProfile, activeProfileId]);
 
   const activeProfile = useMemo(
     () => subProfiles.find((profile) => profile.id === activeProfileId) ?? subProfiles[0] ?? null,
     [activeProfileId, subProfiles]
   );
   const activeAllergens = useMemo(() => activeProfile?.allergens ?? [], [activeProfile]);
+  const enabledProfiles = useMemo(
+    () => subProfiles.filter((profile) => profile.enabled !== false),
+    [subProfiles]
+  );
+
+  const getActiveTargetId = useCallback(() => {
+    return activeProfileId || activeIdRef.current || profilesRef.current[0]?.id || '';
+  }, [activeProfileId]);
 
   const switchProfile = useCallback((id: string) => {
     replaceActiveId(id);
@@ -225,8 +251,22 @@ export function ProfileProvider({ children }: PropsWithChildren) {
       .catch((error) => console.warn('Failed to save active profile', error));
   }, [replaceActiveId, uid]);
 
+  const toggleSubProfileEnabled = useCallback((id: string) => {
+    editProfile(id, (profile) => ({
+      ...profile,
+      enabled: profile.enabled === false ? true : false,
+    }));
+  }, [editProfile]);
+
+  const setSubProfileEnabled = useCallback((id: string, enabled: boolean) => {
+    editProfile(id, (profile) => ({
+      ...profile,
+      enabled,
+    }));
+  }, [editProfile]);
+
   const toggleAllergen = useCallback((allergenId: string) => {
-    editProfile(activeIdRef.current, (profile) => {
+    editProfile(getActiveTargetId(), (profile) => {
       const hasAllergen = profile.allergens.some((item) => item.toLowerCase() === allergenId.toLowerCase());
       return {
         ...profile,
@@ -235,36 +275,45 @@ export function ProfileProvider({ children }: PropsWithChildren) {
           : [...profile.allergens, allergenId],
       };
     });
-  }, [editProfile]);
+  }, [editProfile, getActiveTargetId]);
 
   const removeAllergen = useCallback((allergenId: string) => {
-    editProfile(activeIdRef.current, (profile) => ({
+    editProfile(getActiveTargetId(), (profile) => ({
       ...profile,
       allergens: profile.allergens.filter((item) => item.toLowerCase() !== allergenId.toLowerCase()),
     }));
-  }, [editProfile]);
+  }, [editProfile, getActiveTargetId]);
 
   const addAllergen = useCallback((allergenId: string) => {
     const normalized = allergenId.trim().toLowerCase();
     if (!normalized) return;
-    editProfile(activeIdRef.current, (profile) => profile.allergens.some(
+    editProfile(getActiveTargetId(), (profile) => profile.allergens.some(
       (item) => item.toLowerCase() === normalized
     ) ? profile : { ...profile, allergens: [...profile.allergens, normalized] });
-  }, [editProfile]);
+  }, [editProfile, getActiveTargetId]);
 
   const addCustomAllergen = useCallback((allergen: CustomAllergen) => {
-    editProfile(activeIdRef.current, (profile) => ({
+    editProfile(getActiveTargetId(), (profile) => ({
       ...profile,
       customAllergens: [...(profile.customAllergens || []), allergen],
     }));
-  }, [editProfile]);
+  }, [editProfile, getActiveTargetId]);
 
   const removeCustomAllergen = useCallback((id: string) => {
-    editProfile(activeIdRef.current, (profile) => ({
+    editProfile(getActiveTargetId(), (profile) => ({
       ...profile,
       customAllergens: (profile.customAllergens || []).filter((item) => item.id !== id),
     }));
-  }, [editProfile]);
+  }, [editProfile, getActiveTargetId]);
+
+  const toggleCustomAllergen = useCallback((id: string) => {
+    editProfile(getActiveTargetId(), (profile) => ({
+      ...profile,
+      customAllergens: (profile.customAllergens || []).map((ca) =>
+        ca.id === id ? { ...ca, enabled: ca.enabled === false ? true : false } : ca
+      ),
+    }));
+  }, [editProfile, getActiveTargetId]);
 
   const addSubProfile = useCallback((name: string, relationship: SubProfile['relationship'], initialAllergens: string[] = []) => {
     const profile: SubProfile = {
@@ -273,6 +322,8 @@ export function ProfileProvider({ children }: PropsWithChildren) {
       avatar: 'user',
       relationship,
       allergens: initialAllergens,
+      customAllergens: [],
+      enabled: true,
       createdAt: Date.now(),
     };
     replaceProfiles([...profilesRef.current, profile]);
@@ -289,7 +340,7 @@ export function ProfileProvider({ children }: PropsWithChildren) {
   const deleteSubProfile = useCallback((id: string) => {
     const next = profilesRef.current.filter((profile) => profile.id !== id);
     replaceProfiles(next);
-    if (activeIdRef.current === id) {
+    if (activeIdRef.current === id || activeProfileId === id) {
       const nextId = next[0]?.id || '';
       replaceActiveId(nextId);
       if (uid) updateUserDocument(uid, { activeSubProfileId: nextId })
@@ -317,12 +368,12 @@ export function ProfileProvider({ children }: PropsWithChildren) {
   }, [replaceProfiles, saveProfile, uid]);
 
   const value = useMemo<ProfileContextValue>(() => ({
-    account, subProfiles, activeProfile, activeAllergens, activeProfileId, syncError,
-    switchProfile, toggleAllergen, removeAllergen, addAllergen, addCustomAllergen,
-    removeCustomAllergen, addSubProfile, updateSubProfile, deleteSubProfile, updateAccount,
-  }), [account, subProfiles, activeProfile, activeAllergens, activeProfileId, syncError,
-    switchProfile, toggleAllergen, removeAllergen, addAllergen, addCustomAllergen,
-    removeCustomAllergen, addSubProfile, updateSubProfile, deleteSubProfile, updateAccount]);
+    account, subProfiles, enabledProfiles, activeProfile, activeAllergens, activeProfileId, syncError,
+    switchProfile, toggleSubProfileEnabled, setSubProfileEnabled, toggleAllergen, removeAllergen, addAllergen, addCustomAllergen,
+    removeCustomAllergen, toggleCustomAllergen, addSubProfile, updateSubProfile, deleteSubProfile, updateAccount,
+  }), [account, subProfiles, enabledProfiles, activeProfile, activeAllergens, activeProfileId, syncError,
+    switchProfile, toggleSubProfileEnabled, setSubProfileEnabled, toggleAllergen, removeAllergen, addAllergen, addCustomAllergen,
+    removeCustomAllergen, toggleCustomAllergen, addSubProfile, updateSubProfile, deleteSubProfile, updateAccount]);
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
 }

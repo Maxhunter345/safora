@@ -5,31 +5,50 @@ import { useRouter } from 'expo-router';
 import { ScannerScreen } from '@/src/screens/ScannerScreen';
 import { ResultScreen } from '@/src/screens/ResultScreen';
 import { useProfiles } from '@/src/hooks/useProfiles';
-import { analyzeAllergens } from '@/src/hooks/useAllergenMatch';
+import { analyzeAllergensForProfiles } from '@/src/hooks/useAllergenMatch';
 import { useScanHistory } from '@/src/hooks/useScanHistory';
 import { AllergenAnalysisResult } from '@/src/types/allergen';
 
 export default function ScannerRouteScreen() {
   const router = useRouter();
-  const { account, activeProfile, activeAllergens } = useProfiles();
+  const { account, activeProfile, enabledProfiles } = useProfiles();
   const { addRecord } = useScanHistory();
   const [currentResult, setCurrentResult] = useState<AllergenAnalysisResult | null>(null);
+  const [scannedProductName, setScannedProductName] = useState<string>('');
 
-  const handleScanComplete = (text: string, source: 'CAMERA_OCR' | 'MANUAL_INPUT') => {
+  const activeNames =
+    enabledProfiles.length > 0
+      ? enabledProfiles.map((p) => p.name).join(', ')
+      : (activeProfile?.name || account.name || 'Semua Profil Nonaktif');
+
+  const handleScanComplete = async (text: string, source: 'CAMERA_OCR' | 'MANUAL_INPUT') => {
     const result: AllergenAnalysisResult = {
-      ...analyzeAllergens(text, activeAllergens, activeProfile?.customAllergens ?? []),
+      ...analyzeAllergensForProfiles(text, enabledProfiles),
       sourceType: source,
     };
+
+    const firstLine = text.split('\n')[0] || '';
+    const cleanName = firstLine
+      .replace(/^ingredients?:?/i, '')
+      .replace(/^komposisi:?/i, '')
+      .trim();
+    const productName = cleanName.length > 0 ? cleanName.slice(0, 36) : 'Produk Pemindaian';
+
+    setScannedProductName(productName);
     setCurrentResult(result);
 
-    void addRecord({
-      id: `scan-${Date.now()}`,
-      profileId: activeProfile?.id || 'default-profile',
-      profileName: activeProfile?.name || (account.name || 'Guest'),
-      productName: text.slice(0, 32).replace(/^ingredients?:?/i, '').trim() || 'Scanned Label',
-      timestamp: Date.now(),
-      result,
-    });
+    try {
+      await addRecord({
+        id: `scan-${Date.now()}`,
+        profileId: activeProfile?.id || 'default-profile',
+        profileName: activeNames,
+        productName,
+        timestamp: Date.now(),
+        result,
+      });
+    } catch (e) {
+      console.warn('[Scanner] Failed to save history record', e);
+    }
   };
 
   if (currentResult) {
@@ -37,7 +56,8 @@ export default function ScannerRouteScreen() {
       <View style={styles.container}>
         <ResultScreen
           result={currentResult}
-          profileName={activeProfile?.name || (account.name || 'Guest')}
+          profileName={activeNames}
+          productName={scannedProductName}
           onGoBack={() => router.back()}
           onScanAnother={() => setCurrentResult(null)}
         />

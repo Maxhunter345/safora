@@ -21,24 +21,30 @@ export function useScanHistory() {
         setLoading(false);
       }
     });
+
+    // Real-time synchronization across all screens (Scanner, Dashboard, History)
+    const unsubscribe = historyService.subscribe(() => {
+      if (isMounted) {
+        setHistory(historyService.getCached());
+      }
+    });
+
     return () => {
       isMounted = false;
+      unsubscribe();
     };
   }, []);
 
   const addRecord = useCallback(async (record: ScanHistoryRecord) => {
     await historyService.addRecord(record);
-    setHistory((prev) => [record, ...prev]);
   }, []);
 
   const deleteRecord = useCallback(async (id: string) => {
     await historyService.deleteRecord(id);
-    setHistory((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
   const clearAll = useCallback(async () => {
     await historyService.clearAll();
-    setHistory([]);
   }, []);
 
   return {

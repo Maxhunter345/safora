@@ -1,16 +1,10 @@
 import React from "react";
-import {
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from "react-native";
+import { StyleSheet, View } from "react-native";
 
-import { colors, radii, spacing, typography } from "../../constants/theme";
 import { useLanguage } from "../../i18n/LanguageContext";
-import { RiskLevel } from "../../types/allergen";
 import { hapticService } from "../../services/hapticService";
+import { RiskLevel } from "../../types/allergen";
+import { TabsList, TabsTrigger } from "../ui/tabs";
 
 export type HistoryFilterType = "ALL" | RiskLevel;
 
@@ -24,6 +18,46 @@ export interface HistoryFilterPillsProps {
   };
   onSelectFilter: (filter: HistoryFilterType) => void;
 }
+
+const FILTER_CONFIG: Record<
+  HistoryFilterType,
+  {
+    badgeBg: string;
+    badgeText: string;
+    activeBadgeBg: string;
+    activeBadgeText: string;
+    activeTextColor?: string;
+  }
+> = {
+  ALL: {
+    badgeBg: "#E2E8F0",
+    badgeText: "#475569",
+    activeBadgeBg: "#0F172A",
+    activeBadgeText: "#FFFFFF",
+    activeTextColor: "#0F172A",
+  },
+  DANGER: {
+    badgeBg: "#FEE2E2",
+    badgeText: "#DC2626",
+    activeBadgeBg: "#DC2626",
+    activeBadgeText: "#FFFFFF",
+    activeTextColor: "#DC2626",
+  },
+  WARNING: {
+    badgeBg: "#FEF3C7",
+    badgeText: "#D97706",
+    activeBadgeBg: "#D97706",
+    activeBadgeText: "#FFFFFF",
+    activeTextColor: "#D97706",
+  },
+  SAFE: {
+    badgeBg: "#D1FAE5",
+    badgeText: "#059669",
+    activeBadgeBg: "#059669",
+    activeBadgeText: "#FFFFFF",
+    activeTextColor: "#059669",
+  },
+};
 
 export const HistoryFilterPills: React.FC<HistoryFilterPillsProps> = ({
   activeFilter,
@@ -42,100 +76,52 @@ export const HistoryFilterPills: React.FC<HistoryFilterPillsProps> = ({
     { key: "SAFE", label: t("history.filter.safe"), count: counts.SAFE },
   ];
 
+  const handlePress = (key: string) => {
+    void hapticService.selection();
+    if (activeFilter === key && key !== "ALL") {
+      onSelectFilter("ALL");
+    } else {
+      onSelectFilter(key as HistoryFilterType);
+    }
+  };
+
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.row}
-    >
-      {filters.map((item) => {
-        const isSelected = activeFilter === item.key;
-        return (
-          <TouchableOpacity
-            key={item.key}
-            style={[styles.pill, isSelected && styles.pillActive]}
-            onPress={() => {
-              hapticService.selection();
-              onSelectFilter(item.key);
-            }}
-            activeOpacity={0.8}
-          >
-            <Text
-              numberOfLines={1}
-              style={[styles.pillText, isSelected && styles.pillTextActive]}
+    <View style={styles.container}>
+      <TabsList>
+        {filters.map((item) => {
+          const config = FILTER_CONFIG[item.key];
+          const isActive = activeFilter === item.key;
+          return (
+            <TabsTrigger
+              key={item.key}
+              value={item.key}
+              activeValue={activeFilter}
+              onPress={handlePress}
+              badge={item.count > 0 ? item.count : undefined}
+              badgeStyle={{
+                backgroundColor: isActive ? config.activeBadgeBg : config.badgeBg,
+              }}
+              badgeTextStyle={{
+                color: isActive ? config.activeBadgeText : config.badgeText,
+              }}
+              activeTextStyle={
+                config.activeTextColor
+                  ? { color: config.activeTextColor }
+                  : undefined
+              }
             >
               {item.label}
-            </Text>
-            <View
-              style={[styles.countBadge, isSelected && styles.countBadgeActive]}
-            >
-              <Text
-                numberOfLines={1}
-                style={[
-                  styles.countBadgeText,
-                  isSelected && styles.countBadgeTextActive,
-                ]}
-              >
-                {item.count}
-              </Text>
-            </View>
-          </TouchableOpacity>
-        );
-      })}
-    </ScrollView>
+            </TabsTrigger>
+          );
+        })}
+      </TabsList>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-  },
-  pill: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: "#FFFFFF",
-  },
-  pillActive: {
-    backgroundColor: "#111827",
-    borderColor: "#111827",
-  },
-  pillText: {
-    ...typography.pillText,
-    color: colors.textSecondary,
-    includeFontPadding: false,
-  },
-  pillTextActive: {
-    color: "#FFFFFF",
-  },
-  countBadge: {
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: "#F1F5F9",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 4,
-  },
-  countBadgeActive: {
-    backgroundColor: "rgba(255, 255, 255, 0.22)",
-  },
-  countBadgeText: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: colors.textSecondary,
-    includeFontPadding: false,
-  },
-  countBadgeTextActive: {
-    color: "#FFFFFF",
+  container: {
+    width: "100%",
+    paddingVertical: 4,
   },
 });

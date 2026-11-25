@@ -7,14 +7,15 @@ import {
   AllergenDefinition
 } from '../types/allergen';
 import { STANDARD_ALLERGENS, PRECAUTIONARY_STATEMENTS } from '../constants/allergens';
-import { CustomAllergen } from '../types/profile';
+import { CustomAllergen, SubProfile } from '../types/profile';
 
 // Evaluates extracted ingredient text against a list of user allergens.
 
 export function analyzeAllergens(
   extractedText: string,
   userAllergenIds: string[],
-  customAllergens: CustomAllergen[] = []
+  customAllergens: CustomAllergen[] = [],
+  profiles?: SubProfile[]
 ): AllergenAnalysisResult {
     const startTime = Date.now();
 
@@ -32,19 +33,32 @@ export function analyzeAllergens(
     }
 
     const lowerFullText = extractedText.toLowerCase();
+    const activeProfiles = profiles ? profiles.filter((p) => p.enabled !== false) : [];
 
     // 1. Resolve selected allergen definitions & derivatives
     const standardDefs = STANDARD_ALLERGENS.filter((def) =>
       userAllergenIds.some((id) => id.toLowerCase() === def.id.toLowerCase())
     );
 
-    const customDefs: AllergenDefinition[] = customAllergens.map((ca) => ({
-      id: ca.id,
-      name: ca.name,
-      icon: '⚠️',
-      category: 'Custom',
-      derivatives: ca.derivatives
-    }));
+    const activeCustom = customAllergens.filter((ca) => ca.enabled !== false);
+    const customDefs: AllergenDefinition[] = activeCustom.map((ca) => {
+      const sanitizedName = ca.name.trim().toLowerCase();
+      const existingDerivatives = Array.isArray(ca.derivatives) ? ca.derivatives : [];
+      const derivatives = Array.from(
+        new Set([
+          sanitizedName,
+          ...existingDerivatives.map((d) => (typeof d === 'string' ? d.trim().toLowerCase() : '')).filter(Boolean),
+        ])
+      );
+      return {
+        id: ca.id,
+        name: ca.name,
+        icon: ca.icon || '⚠️',
+        category: 'Custom',
+        derivatives,
+        description: ca.description,
+      };
+    });
 
     const activeAllergenDefs = [...standardDefs, ...customDefs];
 
@@ -74,6 +88,7 @@ export function analyzeAllergens(
       let isDangerousMatch = false;
       let isWarningMatch = false;
       let matchedName = '';
+      let matchingProfileNames: string[] | undefined;
 
       for (const def of activeAllergenDefs) {
         // Direct match with allergen name or any known derivative
@@ -92,6 +107,22 @@ export function analyzeAllergens(
             isDangerousMatch = true;
           }
 
+          if (activeProfiles.length > 0) {
+            matchingProfileNames = activeProfiles
+              .filter((p) => {
+                const hasStandard = p.allergens.some(
+                  (id) => id.toLowerCase() === def.id.toLowerCase()
+                );
+                const hasCustom = (p.customAllergens || []).some(
+                  (ca) =>
+                    (ca.id === def.id || ca.name.toLowerCase() === def.name.toLowerCase()) &&
+                    ca.enabled !== false
+                );
+                return hasStandard || hasCustom;
+              })
+              .map((p) => p.name);
+          }
+
           if (!matchedWordsSet.has(cleanToken)) {
             matchedWordsSet.add(cleanToken);
             matchedAllergens.push({
@@ -101,6 +132,7 @@ export function analyzeAllergens(
               isDerivative,
               isPrecautionary: isWarningMatch,
               severity: isDangerousMatch ? 'HIGH' : 'MODERATE',
+              matchedProfiles: matchingProfileNames && matchingProfileNames.length > 0 ? matchingProfileNames : undefined,
             });
           }
 
@@ -113,6 +145,7 @@ export function analyzeAllergens(
         isDangerous: isDangerousMatch,
         isWarning: isWarningMatch,
         matchedAllergenName: matchedName || undefined,
+        matchedProfiles: matchingProfileNames && matchingProfileNames.length > 0 ? matchingProfileNames : undefined,
       });
     }
 
@@ -150,13 +183,40 @@ export function analyzeAllergens(
     };
 }
 
+export function analyzeAllergensForProfiles(
+  extractedText: string,
+  profiles: SubProfile[]
+): AllergenAnalysisResult {
+  const activeProfiles = profiles.filter((p) => p.enabled !== false);
+  if (activeProfiles.length === 0 || !extractedText || !extractedText.trim()) {
+    return {
+      overallRisk: 'SAFE' as RiskLevel,
+      rawText: extractedText || '',
+      matchedAllergens: [],
+      safeIngredients: [],
+      highlightedTokens: extractedText ? [{ text: extractedText, isDangerous: false, isWarning: false }] : [],
+      executionTimeMs: 0,
+      timestamp: Date.now(),
+      sourceType: 'CAMERA_OCR',
+    };
+  }
+  const userAllergenIds = Array.from(
+    new Set(activeProfiles.flatMap((p) => p.allergens))
+  );
+  const customAllergens = activeProfiles.flatMap((p) =>
+    (p.customAllergens || []).filter((ca) => ca.enabled !== false)
+  );
+  return analyzeAllergens(extractedText, userAllergenIds, customAllergens, activeProfiles);
+}
+
 export function useAllergenMatch(
   extractedText: string,
   userAllergenIds: string[],
-  customAllergens: CustomAllergen[] = []
+  customAllergens: CustomAllergen[] = [],
+  profiles?: SubProfile[]
 ): AllergenAnalysisResult {
   return useMemo(
-    () => analyzeAllergens(extractedText, userAllergenIds, customAllergens),
-    [extractedText, userAllergenIds, customAllergens]
+    () => analyzeAllergens(extractedText, userAllergenIds, customAllergens, profiles),
+    [extractedText, userAllergenIds, customAllergens, profiles]
   );
 }

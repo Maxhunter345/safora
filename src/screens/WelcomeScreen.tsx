@@ -1,27 +1,160 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
-    StatusBar,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Animated,
+  Dimensions,
+  Easing,
+  Image,
+  Platform,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { colors, radii, spacing } from "../constants/theme";
 import { useLanguage } from "../i18n/LanguageContext";
+
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
+const useNativeDriver = Platform.OS !== "web";
+
+// Material 3 Motion Curves (Android Native Fluid Motion Specs)
+const M3_EMPHASIZED_DECEL = Easing.bezier(0.05, 0.7, 0.1, 1.0);
+const M3_DECEL_SOFT = Easing.bezier(0.12, 0.8, 0.2, 1.0);
+const M3_EASE_OUT = Easing.out(Easing.cubic);
 
 export interface WelcomeScreenProps {
   onGetStarted?: () => void;
 }
 
-export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
-  onGetStarted,
-}) => {
+export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onGetStarted }) => {
   const router = useRouter();
   const { t } = useLanguage();
 
-  const handleGetStarted = () => {
+  // State: 'SPLASH' | 'ONBOARDING'
+  const [isSplashDone, setIsSplashDone] = useState(false);
+  const [currentSlide, setCurrentSlide] = useState(0);
+
+  // Splash animation values
+  const logoScale = useRef(new Animated.Value(0.85)).current;
+  const logoOpacity = useRef(new Animated.Value(0)).current;
+  const logoTranslateY = useRef(new Animated.Value(0)).current;
+  const brandOpacity = useRef(new Animated.Value(0)).current;
+  const brandTranslateY = useRef(new Animated.Value(20)).current;
+  const cornerRaysOpacity = useRef(new Animated.Value(0)).current;
+  const splashFadeOut = useRef(new Animated.Value(1)).current;
+  const onboardingFadeIn = useRef(new Animated.Value(0)).current;
+
+  // Slide transition animation
+  const slideContentAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    // =========================================================================
+    // FASE 1: LOGO DOANG TEPAT DI TENGAH LAYAR (0ms -> 1200ms)
+    // Logo mengembang lembut di dead-center dengan kurva Material M3
+    // =========================================================================
+    Animated.parallel([
+      Animated.timing(logoOpacity, {
+        toValue: 1,
+        duration: 550,
+        easing: M3_EASE_OUT,
+        useNativeDriver,
+      }),
+      Animated.spring(logoScale, {
+        toValue: 1,
+        friction: 7,
+        tension: 40,
+        useNativeDriver,
+      }),
+    ]).start();
+
+    // =========================================================================
+    // FASE 2: GENTLE GLIDE SLOW SLIDE-UP & STAGGERED REVEAL (mulai di 1200ms)
+    // 1. Logo meluncur naik pelan & luwes (-38px, durasi 950ms M3 Emphasized Decel)
+    // 2. Aksen sinar kipas sudut memancar secara atmosferik (1050ms)
+    // =========================================================================
+    const slideTimer = setTimeout(() => {
+      Animated.timing(logoTranslateY, {
+        toValue: -38,
+        duration: 950,
+        easing: M3_EMPHASIZED_DECEL,
+        useNativeDriver,
+      }).start();
+
+      Animated.timing(cornerRaysOpacity, {
+        toValue: 1,
+        duration: 1050,
+        easing: M3_DECEL_SOFT,
+        useNativeDriver,
+      }).start();
+    }, 1200);
+
+    // Staggered text entrance: mulai +120ms setelah logo meluncur (1320ms)
+    // Teks Safora & Tagline mengalir halus dari bawah tanpa terasa kaku
+    const textTimer = setTimeout(() => {
+      Animated.parallel([
+        Animated.timing(brandOpacity, {
+          toValue: 1,
+          duration: 750,
+          easing: M3_DECEL_SOFT,
+          useNativeDriver,
+        }),
+        Animated.timing(brandTranslateY, {
+          toValue: 0,
+          duration: 850,
+          easing: M3_EMPHASIZED_DECEL,
+          useNativeDriver,
+        }),
+      ]).start();
+    }, 1320);
+
+    // =========================================================================
+    // FASE 3: Transisi Mulus ke Onboarding (setelah 3600ms)
+    // Memberikan waktu jeda nyaman agar komposisi branding dinikmati
+    // =========================================================================
+    const transitionTimer = setTimeout(() => {
+      transitionToOnboarding();
+    }, 3600);
+
+    return () => {
+      clearTimeout(slideTimer);
+      clearTimeout(textTimer);
+      clearTimeout(transitionTimer);
+    };
+  }, []);
+
+  const transitionToOnboarding = () => {
+    Animated.timing(splashFadeOut, {
+      toValue: 0,
+      duration: 400,
+      useNativeDriver,
+    }).start(() => {
+      setIsSplashDone(true);
+      Animated.timing(onboardingFadeIn, {
+        toValue: 1,
+        duration: 350,
+        useNativeDriver,
+      }).start();
+    });
+  };
+
+  const handleNextSlide = () => {
+    if (currentSlide < 2) {
+      slideContentAnim.setValue(0.15);
+      setCurrentSlide((prev) => prev + 1);
+      Animated.timing(slideContentAnim, {
+        toValue: 1,
+        duration: 250,
+        useNativeDriver,
+      }).start();
+    } else {
+      handleCompleteOnboarding();
+    }
+  };
+
+  const handleCompleteOnboarding = () => {
     if (onGetStarted) {
       onGetStarted();
     } else {
@@ -29,89 +162,433 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
     }
   };
 
+  // Onboarding Slides Data (Scan -> Detect -> Stay Safe)
+  const slides = [
+    {
+      key: "slide-1",
+      title: "Scan Komposisi Makanan",
+      subtitle:
+        "Cukup arahkan kamera ke label kemasan makanan untuk memindai bahan alergen tersembunyi secara instan.",
+    },
+    {
+      key: "slide-2",
+      title: "Dapatkan Hasil Secara Instan",
+      subtitle:
+        "Kenali kandungan berisiko seperti susu, kacang, hingga telur dalam hitungan milidetik sebelum dikonsumsi.",
+    },
+    {
+      key: "slide-3",
+      title: "Konsumsi Tanpa Rasa Cemas",
+      subtitle:
+        "Belanja dan konsumsi makanan dengan tenang, bebas dari rasa khawatir akan kandungan alergen berbahaya.",
+    },
+  ];
+
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <View style={styles.root}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
-      {/* Main Content Centered */}
-      <View style={styles.centerContainer}>
-        {/* Shield Icon Badge */}
-        <View style={styles.iconCircle}>
-          <Ionicons name="shield-checkmark-outline" size={44} color="#111827" />
-        </View>
-
-        {/* Brand Name */}
-        <Text style={styles.brandTitle}>Safora</Text>
-
-        {/* Tagline */}
-        <Text style={styles.tagline}>Scan. Detect. Stay Safe.</Text>
-      </View>
-
-      {/* Bottom Action Area */}
-      <View style={styles.bottomContainer}>
-        <TouchableOpacity
-          style={styles.getStartedButton}
-          onPress={handleGetStarted}
-          activeOpacity={0.88}
-          accessibilityRole="button"
-          accessibilityLabel={t("common.getStarted")}
+      {/* =========================================================================
+          PHASE 1: SPLASH SCREEN (Screens 1 & 2 Referensi)
+          - Pertama tampil logo
+          - Lalu muncul teks 'Safora' & 'Scan. Detect. Stay Safe.' + ornamen sudut
+          ========================================================================= */}
+      {!isSplashDone && (
+        <Animated.View
+          style={[
+            StyleSheet.absoluteFill,
+            styles.splashContainer,
+            { opacity: splashFadeOut },
+          ]}
         >
-          <Text style={styles.getStartedText}>{t("common.getStarted")}</Text>
-        </TouchableOpacity>
-      </View>
-    </SafeAreaView>
+          <TouchableOpacity
+            activeOpacity={1}
+            onPress={transitionToOnboarding}
+            style={[StyleSheet.absoluteFill, styles.splashTouchable]}
+          >
+            {/* Top-Left Decorative Subtle Sunburst/Faint Arc */}
+            <Animated.View
+              style={[styles.topLeftFanRays, { opacity: cornerRaysOpacity }]}
+              pointerEvents="none"
+            >
+              <Image
+                source={require("@/assets/images/splash-top-fan.png")}
+                style={styles.splashTopFanImage}
+                resizeMode="contain"
+              />
+            </Animated.View>
+
+            {/* Centered Logo & Branding */}
+            <View style={styles.splashCenter}>
+              <Animated.View
+                style={[
+                  styles.logoWrap,
+                  {
+                    opacity: logoOpacity,
+                    transform: [
+                      { translateY: logoTranslateY },
+                      { scale: logoScale },
+                    ],
+                  },
+                ]}
+              >
+                <Image
+                  source={require("@/assets/images/safora-logo.png")}
+                  style={styles.splashLogoImage}
+                  resizeMode="contain"
+                />
+              </Animated.View>
+
+              {/* Revealed Text: 'Safora' & 'Scan. Detect. Stay Safe.' */}
+              <Animated.View
+                style={[
+                  styles.brandTextWrap,
+                  {
+                    opacity: brandOpacity,
+                    transform: [{ translateY: brandTranslateY }],
+                  },
+                ]}
+              >
+                <Text style={styles.brandTitle}>Safora</Text>
+                <Text style={styles.brandTagline}>Scan. Detect. Stay Safe.</Text>
+              </Animated.View>
+            </View>
+
+            {/* Bottom-Right Radial Sunburst Fan (Exact Reference Shape with Safora Blue) */}
+            <Animated.View
+              style={[styles.bottomRightFanRays, { opacity: cornerRaysOpacity }]}
+              pointerEvents="none"
+            >
+              <Image
+                source={require("@/assets/images/splash-bottom-fan.png")}
+                style={styles.splashBottomFanImage}
+                resizeMode="contain"
+              />
+            </Animated.View>
+          </TouchableOpacity>
+        </Animated.View>
+      )}
+
+      {/* =========================================================================
+          PHASE 2: ONBOARDING CAROUSEL (Screens 3 to 5 Referensi)
+          - Header: Skip / Lewati
+          - Center: Illustration / Dynamic card + Title + Subtitle
+          - Bottom: Pagination Dots + Tombol NEXT / GET STARTED
+          ========================================================================= */}
+      {isSplashDone && (
+        <Animated.View style={[styles.onboardingRoot, { opacity: onboardingFadeIn }]}>
+          <SafeAreaView style={styles.onboardingSafeArea} edges={["top", "bottom"]}>
+            {/* Top Navigation: Skip */}
+            <View style={styles.topNavRow}>
+              <View style={styles.brandSmallRow}>
+                <Image
+                  source={require("@/assets/images/safora-logo.png")}
+                  style={styles.logoTiny}
+                  resizeMode="contain"
+                />
+                <Text style={styles.brandTinyText}>Safora</Text>
+              </View>
+
+              <TouchableOpacity
+                onPress={handleCompleteOnboarding}
+                style={styles.skipButton}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Lewati Onboarding"
+              >
+                <Text style={styles.skipText}>Lewati</Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Slide Content Area */}
+            <Animated.View
+              style={[
+                styles.slideContentContainer,
+                { opacity: slideContentAnim },
+              ]}
+            >
+              {/* Slide 1: Pindai Komposisi (Scan) */}
+              {currentSlide === 0 && (
+                <View style={styles.illustrationWrapper}>
+                  <Image
+                    source={require("@/assets/images/onboarding-slide1.png")}
+                    style={styles.onboardingImageWide}
+                    resizeMode="contain"
+                  />
+                </View>
+              )}
+
+              {/* Slide 2: Deteksi Multi-Alergen (Detect) */}
+              {currentSlide === 1 && (
+                <View style={styles.illustrationWrapper}>
+                  <Image
+                    source={require("@/assets/images/onboarding-slide2.png")}
+                    style={styles.onboardingImageSquare}
+                    resizeMode="contain"
+                  />
+                </View>
+              )}
+
+              {/* Slide 3: Konsumsi Aman Keluarga (Stay Safe) */}
+              {currentSlide === 2 && (
+                <View style={styles.illustrationWrapper}>
+                  <Image
+                    source={require("@/assets/images/onboarding-slide3.png")}
+                    style={styles.onboardingImageSquare}
+                    resizeMode="contain"
+                  />
+                </View>
+              )}
+
+              {/* Slide Text Description */}
+              <View style={styles.textContainer}>
+                <Text style={styles.slideTitle}>{slides[currentSlide].title}</Text>
+                <Text style={styles.slideSubtitle}>{slides[currentSlide].subtitle}</Text>
+              </View>
+            </Animated.View>
+
+            {/* Bottom Controls: Pagination Dots + Tombol NEXT */}
+            <View style={styles.bottomControls}>
+              {/* Pagination Dots */}
+              <View style={styles.paginationDotsRow}>
+                {slides.map((_, index) => (
+                  <View
+                    key={`dot-${index}`}
+                    style={[
+                      styles.dot,
+                      currentSlide === index ? styles.dotActive : styles.dotInactive,
+                    ]}
+                  />
+                ))}
+              </View>
+
+              {/* Action Button: 'Lanjut' or 'Mulai Sekarang' */}
+              <TouchableOpacity
+                style={styles.primaryActionButton}
+                onPress={handleNextSlide}
+                activeOpacity={0.88}
+                accessibilityRole="button"
+                accessibilityLabel={currentSlide === 2 ? "Mulai Sekarang" : "Lanjut"}
+              >
+                <Text style={styles.primaryActionText}>
+                  {currentSlide === 2 ? "Mulai Sekarang" : "Lanjut"}
+                </Text>
+                <Feather
+                  name={currentSlide === 2 ? "arrow-right" : "chevron-right"}
+                  size={18}
+                  color="#FFFFFF"
+                  style={{ marginLeft: 6 }}
+                />
+              </TouchableOpacity>
+            </View>
+          </SafeAreaView>
+        </Animated.View>
+      )}
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
+  root: {
     flex: 1,
     backgroundColor: "#FFFFFF",
-    justifyContent: "space-between",
   },
-  centerContainer: {
-    flex: 1,
+
+  /* ---------------- SPLASH STYLES ---------------- */
+  splashContainer: {
+    backgroundColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 24,
+    zIndex: 10,
   },
-  iconCircle: {
-    width: 104,
-    height: 104,
-    borderRadius: 52,
-    backgroundColor: "#F1F5F9",
-    borderWidth: 1.5,
-    borderColor: "#E2E8F0",
+  splashTouchable: {
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 28,
+  },
+  splashCenter: {
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
+  },
+  logoWrap: {
+    width: 140,
+    height: 140,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  splashLogoImage: {
+    width: 130,
+    height: 130,
+  },
+  brandTextWrap: {
+    position: "absolute",
+    top: 116,
+    alignItems: "center",
+    width: 320,
   },
   brandTitle: {
     fontSize: 34,
-    fontWeight: "700",
+    fontWeight: "800",
     color: "#0F172A",
-    letterSpacing: -0.5,
-    marginBottom: 10,
-    textAlign: "center",
+    letterSpacing: -0.6,
+    marginBottom: 6,
   },
-  tagline: {
-    fontSize: 16,
-    color: "#64748B",
-    fontWeight: "400",
-    textAlign: "center",
+  brandTagline: {
+    fontSize: 15,
+    color: "#475569",
+    fontWeight: "500",
+    letterSpacing: 0.2,
   },
-  bottomContainer: {
+
+  /* Decorative Corner Sunburst Rays (Screens 1 & 2 Referensi) */
+  /* Decorative Corner Sunburst Rays (Exact Reference Shape with Safora Blue) */
+  bottomRightFanRays: {
+    position: "absolute",
+    bottom: 0,
+    right: 0,
+    width: Math.min(SCREEN_WIDTH * 0.60, 270),
+    height: Math.min(SCREEN_WIDTH * 0.60 * 1.133, 305),
+  },
+  splashBottomFanImage: {
+    width: "100%",
+    height: "100%",
+  },
+  topLeftFanRays: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: Math.min(SCREEN_WIDTH * 0.50, 220),
+    height: Math.min(SCREEN_WIDTH * 0.50 * 0.667, 146),
+  },
+  splashTopFanImage: {
+    width: "100%",
+    height: "100%",
+  },
+
+  /* ---------------- ONBOARDING STYLES ---------------- */
+  onboardingRoot: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+  },
+  onboardingSafeArea: {
+    flex: 1,
+    justifyContent: "space-between",
+  },
+  topNavRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 24,
-    paddingBottom: 24,
+    paddingTop: 12,
   },
-  getStartedButton: {
-    backgroundColor: "#0F172A",
-    borderRadius: 14,
-    paddingVertical: 18,
+  brandSmallRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  logoTiny: {
+    width: 26,
+    height: 26,
+  },
+  brandTinyText: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: "#0F172A",
+    letterSpacing: -0.3,
+  },
+  skipButton: {
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+  },
+  skipText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#64748B",
+  },
+
+  slideContentContainer: {
+    flex: 1,
+    justifyContent: "center",
+    paddingHorizontal: 24,
+  },
+
+  /* Slide Illustrations (No Container / Floating PNG) */
+  illustrationWrapper: {
     alignItems: "center",
     justifyContent: "center",
+    marginBottom: 24,
+    height: 275,
   },
-  getStartedText: {
+  onboardingImageWide: {
+    width: Math.min(SCREEN_WIDTH - 32, 360),
+    height: 265,
+  },
+  onboardingImageSquare: {
+    width: Math.min(SCREEN_WIDTH - 32, 290),
+    height: 275,
+  },
+
+  /* Slide Typography */
+  textContainer: {
+    alignItems: "center",
+    textAlign: "center",
+  },
+  slideTitle: {
+    fontSize: 24,
+    fontWeight: "800",
+    color: "#0F172A",
+    textAlign: "center",
+    marginTop: 8,
+    marginBottom: 10,
+    letterSpacing: -0.4,
+  },
+  slideSubtitle: {
+    fontSize: 14,
+    lineHeight: 21,
+    color: "#64748B",
+    textAlign: "center",
+    paddingHorizontal: 12,
+  },
+
+  /* Bottom Navigation */
+  bottomControls: {
+    paddingHorizontal: 24,
+    paddingBottom: 20,
+    gap: 20,
+  },
+  paginationDotsRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 8,
+  },
+  dot: {
+    height: 8,
+    borderRadius: 4,
+  },
+  dotActive: {
+    width: 26,
+    backgroundColor: "#0284C7",
+  },
+  dotInactive: {
+    width: 8,
+    backgroundColor: "#CBD5E1",
+  },
+
+  primaryActionButton: {
+    backgroundColor: "#0284C7",
+    borderRadius: 14,
+    paddingVertical: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#0284C7",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  primaryActionText: {
     color: "#FFFFFF",
     fontSize: 16,
     fontWeight: "700",
