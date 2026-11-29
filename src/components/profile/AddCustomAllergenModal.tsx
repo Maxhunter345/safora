@@ -145,9 +145,9 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.headerTitleWrap}>
-              <Text style={styles.title}>Tambah Alergen Kustom</Text>
+              <Text style={styles.title}>{t("profile.addCustomBtnTitle")}</Text>
               <Text style={styles.subtitle}>
-                Atur nama, logo, dan penjelasan bahan yang ingin kamu hindari.
+                {t("profile.addCustomModalSubtitle")}
               </Text>
             </View>
             <TouchableOpacity
@@ -169,10 +169,12 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
           >
             {/* Field 1: Nama Alergen */}
             <View style={styles.formGroup}>
-              <Text style={styles.fieldLabel}>Nama Alergen *</Text>
+              <Text style={styles.fieldLabel}>
+                {t("profile.customNameLabel")}
+              </Text>
               <TextInput
                 style={styles.input}
-                placeholder="Misal: Kopi, Stroberi, MSG..."
+                placeholder={t("profile.customNamePlaceholder")}
                 placeholderTextColor={colors.textMuted}
                 value={name}
                 onChangeText={setName}
@@ -187,13 +189,15 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
             {/* Field 2: Pilih Logo / Ikon (Grid Lengkap) */}
             <View style={styles.formGroup}>
               <View style={styles.iconHeaderRow}>
-                <Text style={styles.fieldLabel}>Pilih Logo / Ikon</Text>
+                <Text style={styles.fieldLabel}>
+                  {t("profile.customIconLabel")}
+                </Text>
                 <Text style={styles.selectedIconPreview}>
-                  Terpilih: {selectedIcon}
+                  {t("profile.customIconSelected")}: {selectedIcon}
                 </Text>
               </View>
               <Text style={styles.fieldHint}>
-                Pilih ikon yang paling menggambarkan bahan makanan ini:
+                {t("profile.customIconHint")}
               </Text>
               <View style={styles.iconGrid}>
                 {PRESET_ICONS.map((icon) => {
@@ -217,13 +221,15 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
 
             {/* Field 3: Turunan Tersembunyi / Nama Lain (Opsional) */}
             <View style={styles.formGroup}>
-              <Text style={styles.fieldLabel}>Turunan Tersembunyi / Nama Lain (Opsional)</Text>
+              <Text style={styles.fieldLabel}>
+                {t("profile.customDerivativesLabel")}
+              </Text>
               <Text style={styles.fieldHint}>
-                Kata turunan yang ingin ikut dicocokkan pemindai (pisahkan dengan koma):
+                {t("profile.customDerivativesHint")}
               </Text>
               <TextInput
                 style={styles.input}
-                placeholder="Misal: espresso, kafein, robusta, latte"
+                placeholder={t("profile.customDerivativesPlaceholder")}
                 placeholderTextColor={colors.textMuted}
                 value={derivativesText}
                 onChangeText={setDerivativesText}
@@ -239,10 +245,12 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
 
             {/* Field 4: Penjelasan / Deskripsi (Opsional) */}
             <View style={styles.formGroup}>
-              <Text style={styles.fieldLabel}>Penjelasan / Catatan (Opsional)</Text>
+              <Text style={styles.fieldLabel}>
+                {t("profile.customDescLabel")}
+              </Text>
               <TextInput
                 style={[styles.input, styles.textArea]}
-                placeholder="Misal: Menyebabkan reaksi gatal, jantung berdebar, atau asam lambung..."
+                placeholder={t("profile.customDescPlaceholder")}
                 placeholderTextColor={colors.textMuted}
                 value={description}
                 onChangeText={setDescription}

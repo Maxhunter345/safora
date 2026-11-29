@@ -44,7 +44,7 @@ export const HistoryItemCard: React.FC<HistoryItemCardProps> = ({
       ? "warning"
       : "success";
 
-  const productName = record.productName || "Produk Tanpa Nama";
+  const productName = record.productName || t("history.unnamedProduct");
 
   // Format time (e.g. "13:09")
   const dateObj = new Date(record.timestamp);

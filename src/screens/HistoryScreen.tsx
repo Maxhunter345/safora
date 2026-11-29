@@ -4,6 +4,7 @@ import React, { useCallback, useMemo, useState } from "react";
 import {
   Alert,
   FlatList,
+  Platform,
   StyleSheet,
   Text,
   TextInput,
@@ -92,6 +93,32 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
       { text: t("common.cancel"), style: "cancel" },
       { text: t("common.delete"), style: "destructive", onPress: clearAll },
     ]);
+  };
+
+  const handleDeleteRecord = (id: string) => {
+    if (Platform.OS === "web") {
+      if (
+        typeof window !== "undefined" &&
+        typeof window.confirm === "function" &&
+        window.confirm(t("history.deleteConfirmMsg"))
+      ) {
+        deleteRecord(id);
+      }
+      return;
+    }
+
+    Alert.alert(
+      t("history.deleteConfirmTitle"),
+      t("history.deleteConfirmMsg"),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("common.delete"),
+          style: "destructive",
+          onPress: () => deleteRecord(id),
+        },
+      ],
+    );
   };
 
   const handleStartScan = () => {
@@ -220,7 +247,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                 <HistoryItemCard
                   record={item}
                   onPress={() => onSelectRecord?.(item)}
-                  onDelete={() => deleteRecord(item.id)}
+                  onDelete={() => handleDeleteRecord(item.id)}
                 />
               </View>
             );
@@ -276,10 +303,12 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                   onPress={() => setSearchQuery("")}
                   activeOpacity={0.8}
                   accessibilityRole="button"
-                  accessibilityLabel="Reset Search"
+                  accessibilityLabel={t("history.clearSearch")}
                 >
                   <Feather name="x" size={14} color={colors.textPrimary} />
-                  <Text style={styles.resetFilterBtnText}>Hapus Pencarian</Text>
+                  <Text style={styles.resetFilterBtnText}>
+                    {t("history.clearSearch")}
+                  </Text>
                 </TouchableOpacity>
               </View>
             ) : (

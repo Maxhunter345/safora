@@ -20,12 +20,17 @@ export const AllergenInfoModal: React.FC<AllergenInfoModalProps> = ({
   const { t } = useLanguage();
   if (!allergen) return null;
 
-  const isCustom = allergen.id.startsWith("custom_") || allergen.category === "Kustom" || allergen.category === "Custom";
-  const displayDescription =
-    allergen.description ||
-    (t(`allergen.${allergen.id}.description`) !== `allergen.${allergen.id}.description`
-      ? t(`allergen.${allergen.id}.description`)
-      : "Alergen ini dipantau secara otomatis saat pemindaian komposisi makanan.");
+  const isCustom =
+    allergen.id.startsWith("custom_") ||
+    allergen.category === "Kustom" ||
+    allergen.category === "Custom";
+  const descriptionKey = `allergen.${allergen.id}.description`;
+  const translatedDescription = t(descriptionKey);
+  const displayDescription = isCustom
+    ? allergen.description || t("allergen.defaultDescription")
+    : translatedDescription !== descriptionKey
+      ? translatedDescription
+      : allergen.description || t("allergen.defaultDescription");
 
   const distinctDerivatives = (allergen.derivatives || []).filter(
     (d) =>
@@ -94,7 +99,9 @@ export const AllergenInfoModal: React.FC<AllergenInfoModalProps> = ({
               }}
             >
               <Feather name="trash-2" size={15} color={colors.danger} />
-              <Text style={styles.deleteBtnText}>Hapus Alergen Ini</Text>
+              <Text style={styles.deleteBtnText}>
+                {t("allergen.deleteCustom")}
+              </Text>
             </TouchableOpacity>
           )}
         </View>

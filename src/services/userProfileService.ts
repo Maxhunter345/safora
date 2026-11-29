@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -123,6 +124,13 @@ export async function addCustomAllergenToProfile(
   );
 
   return updatedSubProfile;
+}
+
+/** Deletes all sub-profile docs and the parent user document in Firestore. */
+export async function deleteUserAccountData(uid: string): Promise<void> {
+  const subProfilesSnap = await getDocs(collection(db, 'users', uid, 'subProfiles'));
+  await Promise.all(subProfilesSnap.docs.map((item) => deleteDoc(item.ref)));
+  await deleteDoc(doc(db, 'users', uid));
 }
 
 

@@ -1,6 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import React from "react";
 import {
+    Platform,
     ScrollView,
     StyleSheet,
     Text,
@@ -59,11 +60,22 @@ export const SubProfileSelector: React.FC<SubProfileSelectorProps> = ({
             >
               <View style={styles.cardTopRow}>
                 <View style={[styles.avatar, !isEnabled && styles.avatarDisabled]}>
-                  <Feather
-                    name="user"
-                    size={18}
-                    color={isEnabled ? colors.textPrimary : colors.textMuted}
-                  />
+                  {profile.avatar && profile.avatar !== "user" ? (
+                    <Text
+                      style={[
+                        styles.avatarEmoji,
+                        !isEnabled && styles.avatarEmojiDisabled,
+                      ]}
+                    >
+                      {profile.avatar}
+                    </Text>
+                  ) : (
+                    <Feather
+                      name="user"
+                      size={18}
+                      color={isEnabled ? colors.textPrimary : colors.textMuted}
+                    />
+                  )}
                 </View>
                 {onToggleProfile ? (
                   <TouchableOpacity
@@ -82,7 +94,7 @@ export const SubProfileSelector: React.FC<SubProfileSelectorProps> = ({
                     hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                     accessibilityRole="switch"
                     accessibilityState={{ checked: isEnabled }}
-                    accessibilityLabel={`Toggle ${profile.name} ${isEnabled ? "Nonaktif" : "Aktif"}`}
+                    accessibilityLabel={`${profile.name} (${isEnabled ? t("profile.active") : t("profile.inactive")})`}
                   >
                     <View style={styles.toggleThumb} />
                   </TouchableOpacity>
@@ -202,6 +214,17 @@ const styles = StyleSheet.create({
   avatarDisabled: {
     backgroundColor: "#F1F5F9",
     borderColor: "#E2E8F0",
+  },
+  avatarEmoji: {
+    fontSize: 16,
+    lineHeight: 16,
+    textAlign: "center",
+    textAlignVertical: "center",
+    includeFontPadding: false,
+    transform: [{ translateY: Platform.OS === "web" ? -1.5 : -0.5 }],
+  },
+  avatarEmojiDisabled: {
+    opacity: 0.45,
   },
   infoWrap: {
     marginTop: 2,

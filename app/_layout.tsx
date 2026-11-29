@@ -34,7 +34,7 @@ function RootNavigation() {
       if (!inAuthGroup) {
         router.replace('/welcome');
       }
-    } else if (isAuthenticated || isGuest) {
+    } else if (isAuthenticated && !isGuest) {
       // Allow reviewing /welcome without aggressive forced redirect to tabs
       const shouldRedirectToTabs =
         segments[0] === 'login' ||

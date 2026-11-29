@@ -134,9 +134,11 @@ export const AllergenCatalogGrid: React.FC<AllergenCatalogGridProps> = ({
         {customAllergens && customAllergens.length > 0 && (
           <>
             <View style={styles.customSectionHeader}>
-              <Text style={styles.customSectionTitle}>Alergen Kustom</Text>
+              <Text style={styles.customSectionTitle}>
+                {t("profile.customSectionTitle")}
+              </Text>
               <Text style={styles.customSectionSubtitle}>
-                Bahan tambahan yang kamu atur sendiri
+                {t("profile.customSectionSubtitle")}
               </Text>
             </View>
 
@@ -146,11 +148,9 @@ export const AllergenCatalogGrid: React.FC<AllergenCatalogGridProps> = ({
                 id: ca.id,
                 name: ca.name,
                 icon: ca.icon || "🏷️",
-                category: "Kustom",
+                category: t("profile.customCategory"),
                 derivatives: ca.derivatives || [ca.name.toLowerCase()],
-                description:
-                  ca.description ||
-                  "Alergen kustom yang dipantau secara otomatis saat pemindaian komposisi makanan.",
+                description: ca.description || t("profile.customDefaultDesc"),
               };
 
               return (
@@ -173,7 +173,9 @@ export const AllergenCatalogGrid: React.FC<AllergenCatalogGridProps> = ({
                     activeOpacity={0.7}
                   >
                     <Text style={styles.optionName}>{ca.name}</Text>
-                    <Text style={styles.optionCategory}>Kustom</Text>
+                    <Text style={styles.optionCategory}>
+                      {t("profile.customCategory")}
+                    </Text>
                   </TouchableOpacity>
 
                   {/* Right: Toggle + Chevron */}
@@ -219,9 +221,11 @@ export const AllergenCatalogGrid: React.FC<AllergenCatalogGridProps> = ({
               <Feather name="plus" size={20} color={colors.primary} />
             </View>
             <View style={styles.addCustomTextWrap}>
-              <Text style={styles.addCustomBtnTitle}>Tambah Alergen Kustom</Text>
+              <Text style={styles.addCustomBtnTitle}>
+                {t("profile.addCustomBtnTitle")}
+              </Text>
               <Text style={styles.addCustomBtnSubtitle}>
-                Atur nama, logo, dan penjelasan bahan sendiri
+                {t("profile.addCustomBtnSubtitle")}
               </Text>
             </View>
           </TouchableOpacity>

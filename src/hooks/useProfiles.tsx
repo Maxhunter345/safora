@@ -36,8 +36,8 @@ type ProfileContextValue = {
   addCustomAllergen: (allergen: CustomAllergen) => void;
   removeCustomAllergen: (id: string) => void;
   toggleCustomAllergen: (id: string) => void;
-  addSubProfile: (name: string, relationship: SubProfile['relationship'], initialAllergens?: string[]) => void;
-  updateSubProfile: (id: string, name: string, relationship: SubProfile['relationship']) => void;
+  addSubProfile: (name: string, relationship: SubProfile['relationship'], initialAllergens?: string[], avatar?: string) => void;
+  updateSubProfile: (id: string, name: string, relationship: SubProfile['relationship'], avatar?: string) => void;
   deleteSubProfile: (id: string) => void;
   updateAccount: (details: AccountDetails) => void;
 };
@@ -315,11 +315,11 @@ export function ProfileProvider({ children }: PropsWithChildren) {
     }));
   }, [editProfile, getActiveTargetId]);
 
-  const addSubProfile = useCallback((name: string, relationship: SubProfile['relationship'], initialAllergens: string[] = []) => {
+  const addSubProfile = useCallback((name: string, relationship: SubProfile['relationship'], initialAllergens: string[] = [], avatar: string = 'user') => {
     const profile: SubProfile = {
       id: `sub-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       name: name.trim(),
-      avatar: 'user',
+      avatar: avatar || 'user',
       relationship,
       allergens: initialAllergens,
       customAllergens: [],
@@ -333,15 +333,22 @@ export function ProfileProvider({ children }: PropsWithChildren) {
       .catch((error) => console.warn('Failed to save active profile', error));
   }, [replaceProfiles, replaceActiveId, saveProfile, uid]);
 
-  const updateSubProfile = useCallback((id: string, name: string, relationship: SubProfile['relationship']) => {
-    editProfile(id, (profile) => ({ ...profile, name: name.trim(), relationship }));
+  const updateSubProfile = useCallback((id: string, name: string, relationship: SubProfile['relationship'], avatar?: string) => {
+    editProfile(id, (profile) => ({
+      ...profile,
+      name: name.trim(),
+      relationship,
+      avatar: avatar !== undefined ? avatar : profile.avatar,
+    }));
   }, [editProfile]);
 
   const deleteSubProfile = useCallback((id: string) => {
+    if (profilesRef.current.length <= 1) return;
     const next = profilesRef.current.filter((profile) => profile.id !== id);
+    if (next.length === 0) return;
     replaceProfiles(next);
-    if (activeIdRef.current === id || activeProfileId === id) {
-      const nextId = next[0]?.id || '';
+    if (activeIdRef.current === id) {
+      const nextId = next[0].id;
       replaceActiveId(nextId);
       if (uid) updateUserDocument(uid, { activeSubProfileId: nextId })
         .catch((error) => console.warn('Failed to save active profile', error));

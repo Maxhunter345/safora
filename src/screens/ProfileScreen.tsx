@@ -49,6 +49,7 @@ export const ProfileScreen: React.FC = () => {
     addSubProfile,
     updateAccount,
     updateSubProfile,
+    deleteSubProfile,
   } = useProfiles();
   const { user, isGuest, logout } = useAuth();
 
@@ -133,9 +134,9 @@ export const ProfileScreen: React.FC = () => {
   const handleSaveProfile = (draft: SubProfile) => {
     if (!draft.name.trim()) return;
     if (!draft.id) {
-      addSubProfile(draft.name, draft.relationship);
+      addSubProfile(draft.name, draft.relationship, [], draft.avatar);
     } else {
-      updateSubProfile(draft.id, draft.name, draft.relationship);
+      updateSubProfile(draft.id, draft.name, draft.relationship, draft.avatar);
     }
   };
 
@@ -199,7 +200,7 @@ export const ProfileScreen: React.FC = () => {
               </Text>
               <Text style={styles.sectionSubtitle}>
                 {activeProfile && activeProfile.enabled === false
-                  ? "⚠️ Profil ini sedang nonaktif dari pemindaian"
+                  ? t("profile.disabledFromScan")
                   : t("profile.catalogHint")}
               </Text>
             </View>
@@ -240,8 +241,14 @@ export const ProfileScreen: React.FC = () => {
         mode={editorMode}
         account={account}
         profileDraft={profileDraft}
+        canDeleteProfile={Boolean(
+          profileDraft?.id &&
+            profileDraft.id !== "sub-self" &&
+            subProfiles.length > 1,
+        )}
         onSaveAccount={updateAccount}
         onSaveProfile={handleSaveProfile}
+        onDeleteProfile={deleteSubProfile}
         onClose={() => setEditorModalVisible(false)}
       />
 

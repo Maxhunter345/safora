@@ -1,19 +1,22 @@
 import React, { useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
 import { AuthFormField } from '../components/auth/AuthFormField';
 import { AuthScreenShell, authStyles } from '../components/auth/AuthScreenShell';
+import { GoogleIcon } from '../components/ui/GoogleIcon';
+import { colors } from '../constants/theme';
 import { useAuth } from '../hooks/useAuth';
 
 export function LoginScreen() {
   const router = useRouter();
-  const { login, continueAsGuest, error, clearError, isLoading } = useAuth();
+  const { login, loginGoogle, continueAsGuest, error, clearError, isLoading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
-  const canSubmit = Boolean(email.trim() && password.trim()) && !isLoading;
+  const canSubmit = Boolean(email.trim() && password.trim()) && !isLoading && !isGoogleLoading;
 
   const handleLogin = async () => {
     if (!canSubmit) return;
@@ -26,6 +29,19 @@ export function LoginScreen() {
     }
   };
 
+  const handleGoogleLogin = async () => {
+    clearError();
+    setIsGoogleLoading(true);
+    try {
+      await loginGoogle();
+      router.replace('/');
+    } catch {
+      // Mapped in useAuth.
+    } finally {
+      setIsGoogleLoading(false);
+    }
+  };
+
   const handleGuest = () => {
     clearError();
     continueAsGuest();
@@ -34,32 +50,43 @@ export function LoginScreen() {
 
   return (
     <AuthScreenShell
-      title="Login"
-      heading="Welcome Back"
+      title="Masuk"
+      heading="Selamat Datang"
+      subtitle="Masuk untuk memantau preferensi alergen dan riwayat pindaian kamu."
       footer={
         <View style={authStyles.linkRow}>
-          <Text style={authStyles.linkMuted}>Don&apos;t have an account?</Text>
-          <TouchableOpacity onPress={() => router.push('/register')}>
-            <Text style={authStyles.linkBold}>Create Account</Text>
+          <Text style={authStyles.linkMuted}>Belum punya akun?</Text>
+          <TouchableOpacity
+            onPress={() => router.push('/register')}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Daftar akun baru"
+          >
+            <Text style={authStyles.linkBold}>Daftar Sekarang</Text>
           </TouchableOpacity>
         </View>
       }
     >
       <AuthFormField
-        label="Email Address"
-        placeholder="e.g. murni@gmail.com"
+        label="Alamat Email"
+        placeholder="nama@email.com"
+        iconLeft="mail"
         autoCapitalize="none"
         keyboardType="email-address"
+        autoComplete="email"
         value={email}
         onChangeText={(value) => {
           clearError();
           setEmail(value);
         }}
       />
+
       <AuthFormField
-        label="Password"
-        placeholder="........"
-        secureTextEntry
+        label="Kata Sandi"
+        placeholder="Masukkan kata sandi"
+        iconLeft="lock"
+        isPassword
+        autoComplete="password"
         value={password}
         onChangeText={(value) => {
           clearError();
@@ -67,38 +94,71 @@ export function LoginScreen() {
         }}
       />
 
-      <TouchableOpacity style={authStyles.forgotLink} onPress={() => router.push('/forgot-password')}>
-        <Text style={authStyles.forgotLinkText}>Forgot Password?</Text>
+      <TouchableOpacity
+        style={authStyles.forgotLink}
+        onPress={() => router.push('/forgot-password')}
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        accessibilityRole="button"
+        accessibilityLabel="Lupa kata sandi"
+      >
+        <Text style={authStyles.forgotLinkText}>Lupa Kata Sandi?</Text>
       </TouchableOpacity>
 
-      {error ? <Text style={authStyles.errorText}>{error}</Text> : null}
+      {error ? (
+        <View style={authStyles.alertContainer}>
+          <Feather name="alert-circle" size={18} color={colors.danger} />
+          <Text style={authStyles.errorText}>{error}</Text>
+        </View>
+      ) : null}
 
       <TouchableOpacity
         style={[authStyles.primaryButton, !canSubmit && authStyles.primaryButtonDisabled]}
         onPress={handleLogin}
         disabled={!canSubmit}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel="Masuk ke Akun"
       >
-        <Text style={authStyles.primaryButtonText}>{isLoading ? 'Logging in...' : 'Log In'}</Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity style={authStyles.secondaryButton} onPress={() => router.push('/register')}>
-        <Text style={authStyles.secondaryButtonText}>Sign Up</Text>
+        {isLoading ? (
+          <ActivityIndicator color="#FFFFFF" size="small" />
+        ) : (
+          <Text style={authStyles.primaryButtonText}>Masuk ke Akun</Text>
+        )}
       </TouchableOpacity>
 
       <View style={authStyles.orRow}>
         <View style={authStyles.orLine} />
-        <Text style={authStyles.orText}>OR</Text>
+        <Text style={authStyles.orText}>atau</Text>
         <View style={authStyles.orLine} />
       </View>
 
       <TouchableOpacity
+        style={authStyles.socialButton}
+        onPress={handleGoogleLogin}
+        disabled={isLoading || isGoogleLoading}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel="Masuk dengan Google"
+      >
+        {isGoogleLoading ? (
+          <ActivityIndicator color={colors.textPrimary} size="small" />
+        ) : (
+          <>
+            <GoogleIcon size={18} />
+            <Text style={authStyles.socialButtonText}>Masuk dengan Google</Text>
+          </>
+        )}
+      </TouchableOpacity>
+
+      <TouchableOpacity
         style={authStyles.guestButton}
         onPress={handleGuest}
+        activeOpacity={0.8}
         accessibilityRole="button"
-        accessibilityLabel="Continue as Guest"
+        accessibilityLabel="Lanjut sebagai Tamu"
       >
-        <Feather name="x-circle" size={18} color="#111827" />
-        <Text style={authStyles.guestButtonText}>Continue as Guest</Text>
+        <Feather name="compass" size={18} color={colors.primary} />
+        <Text style={authStyles.guestButtonText}>Lanjut sebagai Tamu</Text>
       </TouchableOpacity>
     </AuthScreenShell>
   );

@@ -23,10 +23,13 @@ export interface SubProfile {
   enabled?: boolean; // When true or undefined, profile is active for scanning
 }
 
+export type AuthProviderType = 'google' | 'password' | 'guest';
+
 export interface UserProfile {
   id: string;
   email?: string;
   displayName?: string;
+  authProvider?: AuthProviderType;
   isGuest: boolean;
   activeSubProfileId: string;
   subProfiles: SubProfile[];

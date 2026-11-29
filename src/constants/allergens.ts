@@ -79,7 +79,7 @@ export const STANDARD_ALLERGENS: AllergenDefinition[] = [
       'ghee',
       'lactalbumin',
       'lactoglobulin',
-      'recalendar',
+      'recaldent',
       'sour cream',
       'yogurt',
       'milk powder',

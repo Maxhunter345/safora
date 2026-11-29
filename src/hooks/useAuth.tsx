@@ -7,21 +7,27 @@ import React, {
   useState,
 } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { User } from 'firebase/auth';
 
 import {
+  deleteCurrentUserAccount,
   loginWithEmail,
+  loginWithGoogle,
   logoutFromFirebase,
   mapAuthError,
   registerWithEmail,
+  resolveAuthProvider,
   sendResetPasswordEmail,
   subscribeToAuth,
 } from '../services/authService';
+import { historyService } from '../services/historyService';
 import { AuthState, UserProfile } from '../types/profile';
 
 const GUEST_STORAGE_KEY = '@safora_is_guest';
 
 const GUEST_USER: UserProfile = {
   id: 'user-guest',
+  authProvider: 'guest',
   isGuest: true,
   activeSubProfileId: 'sub-self',
   subProfiles: [],
@@ -30,19 +36,23 @@ const GUEST_USER: UserProfile = {
 type AuthContextValue = AuthState & {
   error: string | null;
   login: (email: string, password: string) => Promise<void>;
+  loginGoogle: () => Promise<void>;
   register: (email: string, password: string, fullName?: string) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   continueAsGuest: () => void;
   logout: () => Promise<void>;
+  deleteAccount: (currentPassword?: string) => Promise<void>;
   clearError: () => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function toUserProfile(uid: string, email?: string | null): UserProfile {
+function toUserProfile(firebaseUser: User): UserProfile {
   return {
-    id: uid,
-    email: email ?? undefined,
+    id: firebaseUser.uid,
+    email: firebaseUser.email ?? undefined,
+    displayName: firebaseUser.displayName ?? undefined,
+    authProvider: resolveAuthProvider(firebaseUser),
     isGuest: false,
     activeSubProfileId: 'sub-self',
     subProfiles: [],
@@ -66,7 +76,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         setAuthState({
           isAuthenticated: true,
           isGuest: false,
-          user: toUserProfile(firebaseUser.uid, firebaseUser.email),
+          user: toUserProfile(firebaseUser),
           isLoading: false,
         });
         return;
@@ -113,7 +123,26 @@ export function AuthProvider({ children }: PropsWithChildren) {
       setAuthState({
         isAuthenticated: true,
         isGuest: false,
-        user: toUserProfile(user.uid, user.email),
+        user: toUserProfile(user),
+        isLoading: false,
+      });
+    } catch (err) {
+      setError(mapAuthError(err));
+      setAuthState((prev) => ({ ...prev, isLoading: false }));
+      throw err;
+    }
+  }, []);
+
+  const loginGoogle = useCallback(async () => {
+    setError(null);
+    setAuthState((prev) => ({ ...prev, isLoading: true }));
+    try {
+      await AsyncStorage.removeItem(GUEST_STORAGE_KEY).catch(() => {});
+      const user = await loginWithGoogle();
+      setAuthState({
+        isAuthenticated: true,
+        isGuest: false,
+        user: toUserProfile(user),
         isLoading: false,
       });
     } catch (err) {
@@ -132,7 +161,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       setAuthState({
         isAuthenticated: true,
         isGuest: false,
-        user: toUserProfile(user.uid, user.email),
+        user: toUserProfile(user),
         isLoading: false,
       });
     } catch (err) {
@@ -182,6 +211,35 @@ export function AuthProvider({ children }: PropsWithChildren) {
     });
   }, []);
 
+  const deleteAccount = useCallback(async (currentPassword?: string) => {
+    setError(null);
+    const uid = authState.user?.id;
+    try {
+      await deleteCurrentUserAccount(currentPassword);
+      const keysToRemove = [
+        GUEST_STORAGE_KEY,
+        '@safora_sub_profiles',
+        '@safora_active_profile_id',
+        '@safora_account',
+      ];
+      if (uid) {
+        keysToRemove.push('@safora_profiles_migrated_' + uid);
+      }
+      await AsyncStorage.multiRemove(keysToRemove).catch(() => {});
+      await historyService.clearAll().catch(() => {});
+      setAuthState({
+        isAuthenticated: false,
+        isGuest: false,
+        user: null,
+        isLoading: false,
+      });
+    } catch (err) {
+      const message = mapAuthError(err);
+      setError(message);
+      throw new Error(message);
+    }
+  }, [authState.user?.id]);
+
   const clearError = useCallback(() => setError(null), []);
 
   const value = useMemo<AuthContextValue>(
@@ -189,13 +247,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
       ...authState,
       error,
       login,
+      loginGoogle,
       register,
       resetPassword,
       continueAsGuest,
       logout,
+      deleteAccount,
       clearError,
     }),
-    [authState, clearError, continueAsGuest, error, login, logout, register, resetPassword]
+    [authState, clearError, continueAsGuest, deleteAccount, error, login, loginGoogle, logout, register, resetPassword]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
