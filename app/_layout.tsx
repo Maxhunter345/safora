@@ -49,7 +49,7 @@ function RootNavigation() {
   }, [isAuthenticated, isGuest, isLoading, segments, router]);
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ headerShown: false, orientation: 'portrait_up' }}>
       <Stack.Screen name="welcome" options={{ headerShown: false }} />
       <Stack.Screen name="login" options={{ headerShown: false }} />
       <Stack.Screen name="register" options={{ headerShown: false }} />
@@ -61,6 +61,7 @@ function RootNavigation() {
           presentation: 'fullScreenModal',
           animation: 'slide_from_bottom',
           headerShown: false,
+          orientation: 'all',
         }}
       />
       <Stack.Screen name="settings" options={{ headerShown: false }} />

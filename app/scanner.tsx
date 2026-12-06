@@ -7,6 +7,7 @@ import { ResultScreen } from '@/src/screens/ResultScreen';
 import { useProfiles } from '@/src/hooks/useProfiles';
 import { analyzeAllergensForProfiles } from '@/src/hooks/useAllergenMatch';
 import { useScanHistory } from '@/src/hooks/useScanHistory';
+import { IngredientSections } from '@/src/services/ingredientText';
 import { AllergenAnalysisResult } from '@/src/types/allergen';
 
 export default function ScannerRouteScreen() {
@@ -21,13 +22,17 @@ export default function ScannerRouteScreen() {
       ? enabledProfiles.map((p) => p.name).join(', ')
       : (activeProfile?.name || account.name || 'Semua Profil Nonaktif');
 
-  const handleScanComplete = async (text: string, source: 'CAMERA_OCR' | 'MANUAL_INPUT') => {
+  const handleScanComplete = async (
+    text: string,
+    source: 'CAMERA_OCR' | 'MANUAL_INPUT',
+    sections?: IngredientSections
+  ) => {
     const result: AllergenAnalysisResult = {
-      ...analyzeAllergensForProfiles(text, enabledProfiles),
+      ...analyzeAllergensForProfiles(text, enabledProfiles, sections),
       sourceType: source,
     };
 
-    const firstLine = text.split('\n')[0] || '';
+    const firstLine = (sections?.ingredientsText || text).split('\n')[0] || '';
     const cleanName = firstLine
       .replace(/^ingredients?:?/i, '')
       .replace(/^komposisi:?/i, '')

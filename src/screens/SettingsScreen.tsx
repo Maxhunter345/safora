@@ -469,9 +469,6 @@ export const SettingsScreen: React.FC = () => {
                   </Text>
                   <Feather name="lock" size={14} color={colors.textMuted} />
                 </View>
-                <Text style={styles.fieldHint}>
-                  {t("settings.emailReadOnlyHint")}
-                </Text>
               </View>
             )}
 
@@ -667,24 +664,6 @@ export const SettingsScreen: React.FC = () => {
             {t("settings.dangerZoneSection")}
           </Text>
           <View style={styles.dangerCard}>
-            <View style={styles.dangerHeaderRow}>
-              <View style={styles.dangerIconBadge}>
-                <Feather name="log-out" size={17} color={colors.dangerDark} />
-              </View>
-              <View style={styles.dangerTextWrap}>
-                <Text style={styles.dangerTitle}>
-                  {isGuest
-                    ? t("settings.guestLogout")
-                    : t("settings.logoutAction")}
-                </Text>
-                <Text style={styles.dangerDesc}>
-                  {isGuest
-                    ? t("settings.guestLogoutDesc")
-                    : t("settings.logoutDesc")}
-                </Text>
-              </View>
-            </View>
-
             <TouchableOpacity
               style={styles.deleteAccountBtn}
               onPress={handleLogoutPress}

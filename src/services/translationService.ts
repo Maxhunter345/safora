@@ -39,6 +39,8 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "scanner.title": "Arahkan kamera ke label komposisi",
     "scanner.subtitle": "Pastikan teks terlihat jelas dan terang",
     "scanner.manualInput": "Input Manual Komposisi",
+    "scanner.manualShort": "Manual",
+    "scanner.flash": "Flash",
     "scanner.manualTitle": "Input Komposisi Manual",
     "scanner.manualInstruction": "Ketik atau tempel daftar komposisi di bawah untuk memeriksa alergen:",
     "scanner.quickPresets": "⚡ PRESET UJI CEPAT:",
@@ -106,7 +108,7 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "history.clearConfirmMsg":
       "Apakah Anda yakin ingin menghapus seluruh catatan riwayat scan?",
     "history.emptyHint":
-      "Setiap produk yang kamu periksa akan otomatis tersimpan di sini lengkap dengan hasil analisis komposisi dan profil yang terdampak.",
+      "Produk yang dipindai akan otomatis tersimpan di sini.",
     "history.emptyFiltered": "Tidak ada produk dengan kategori",
     "history.emptyFilteredTitle": "Tidak Ditemukan Riwayat",
     "history.startScan": "Mulai Pindai Sekarang",
@@ -153,27 +155,24 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "profile.customSectionSubtitle": "Bahan tambahan yang kamu atur sendiri",
     "profile.customCategory": "Kustom",
     "profile.customDefaultDesc":
-      "Alergen kustom yang dipantau secara otomatis saat pemindaian komposisi makanan.",
+      "Alergen kustom yang dipantau saat pemindaian.",
     "profile.addCustomBtnTitle": "Tambah Alergen Kustom",
-    "profile.addCustomBtnSubtitle":
-      "Atur nama, logo, dan penjelasan bahan sendiri",
-    "profile.addCustomModalSubtitle":
-      "Atur nama, logo, dan penjelasan bahan yang ingin kamu hindari.",
+    "profile.addCustomBtnSubtitle": "Atur bahan sendiri",
+    "profile.addCustomModalSubtitle": "Atur bahan yang ingin dihindari.",
     "profile.customNameLabel": "Nama Alergen *",
     "profile.customNamePlaceholder": "Misal: Kopi, Stroberi, MSG...",
-    "profile.customIconLabel": "Pilih Logo / Ikon",
+    "profile.customIconLabel": "Logo / Ikon",
     "profile.customIconSelected": "Terpilih",
-    "profile.customIconHint":
-      "Pilih ikon yang paling menggambarkan bahan makanan ini:",
+    "profile.customIconHint": "Pilih ikon:",
     "profile.customDerivativesLabel":
-      "Turunan Tersembunyi / Nama Lain (Opsional)",
+      "Turunan / Nama Lain (Opsional)",
     "profile.customDerivativesHint":
-      "Kata turunan yang ingin ikut dicocokkan pemindai (pisahkan dengan koma):",
+      "Otomatis diisi dari Open Food Facts (ID & EN), bisa diedit:",
     "profile.customDerivativesPlaceholder":
-      "Misal: espresso, kafein, robusta, latte",
-    "profile.customDescLabel": "Penjelasan / Catatan (Opsional)",
+      "Misal: kopi, coffee, kafein, espresso",
+    "profile.customDescLabel": "Catatan (Opsional)",
     "profile.customDescPlaceholder":
-      "Misal: Menyebabkan reaksi gatal, jantung berdebar, atau asam lambung...",
+      "Misal: memicu gatal atau asam lambung",
     "profile.customAllergen": "Tambah Alergen Kustom / Langka",
     "profile.customPlaceholder": "Contoh: mustard, stroberi...",
     "profile.registeredAllergens": "Alergen Terdaftar:",
@@ -206,25 +205,25 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "profile.catalogHint":
       "Ketuk untuk menambahkan atau mengaktifkan alergen ke profil:",
     "allergen.peanut.description":
-      "Salah satu alergen paling parah. Sering tersembunyi dalam makanan panggang, saus, dan masakan Asia.",
+      "Sering ditemukan pada camilan, saus, roti, dan masakan Asia.",
     "allergen.treenut.description":
-      "Umumnya ditemukan dalam sereal, energy bar, pesto, dan produk gula-gula.",
+      "Ditemukan dalam sereal, energy bar, selai, dan cokelat.",
     "allergen.dairy.description":
-      "Mencakup laktosa, kasein, dan protein whey yang sering digunakan sebagai pengental.",
+      "Mencakup susu, laktosa, kasein, whey, mentega, dan keju.",
     "allergen.gluten.description":
-      "Penting diperhatikan bagi penderita penyakit Celiac dan sensitivitas gluten non-Celiac.",
+      "Mencakup gandum, tepung terigu, jelai, dan gandum hitam.",
     "allergen.egg.description":
-      "Banyak digunakan sebagai pengikat dalam pasta, makanan panggang, saus, dan vaksin.",
+      "Umum digunakan pada pasta, roti, kue, dan saus.",
     "allergen.soy.description":
-      "Pengemulsi yang umum, seperti lesitin kedelai, serta bahan pengisi dalam makanan olahan.",
+      "Mencakup kedelai, lesitin kedelai, kecap, tahu, dan tempe.",
     "allergen.fish.description":
-      "Protein ikan dapat memicu reaksi alergi melalui udara atau kontak langsung.",
+      "Mencakup daging ikan, kecap ikan, dan ekstrak ikan.",
     "allergen.shellfish.description":
-      "Protein tropomiosin dapat menyebabkan reaksi parah bahkan dalam jumlah sangat kecil.",
+      "Mencakup udang, kepiting, cumi, kerang, tiram, dan terasi.",
     "allergen.sesame.description":
-      "Alergen utama ke-9 yang ditetapkan secara federal. Ditemukan pada roti dan hummus.",
+      "Ditemukan pada roti, biskuit, saus, dan minyak wijen.",
     "allergen.sulfite.description":
-      "Pengawet yang terdapat dalam buah kering, anggur, cuka, dan makanan acar.",
+      "Pengawet pada buah kering, cuka, acar, dan minuman.",
 
     // Settings
     "settings.title": "Pengaturan",
@@ -258,51 +257,44 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "settings.fullNamePlaceholder": "Nama lengkap",
     "settings.securitySection": "Keamanan & Privasi",
     "settings.biometricLock": "Kunci Biometrik",
-    "settings.biometricDesc": "Lindungi profil alergi keluarga dengan sidik jari atau pengenalan wajah.",
+    "settings.biometricDesc": "Kunci dengan sidik jari atau wajah.",
     "settings.biometricUnavailable": "Sensor biometrik tidak tersedia atau belum didaftarkan di HP ini.",
-    "settings.biometricPrompt": "Pindai sidik jari atau wajah untuk verifikasi keamanan.",
-    "settings.biometricEnabled": "Kunci biometrik berhasil diaktifkan.",
-    "settings.biometricDisabled": "Kunci biometrik dinonaktifkan.",
+    "settings.biometricPrompt": "Pindai sidik jari atau wajah untuk verifikasi.",
+    "settings.biometricEnabled": "Kunci biometrik aktif.",
+    "settings.biometricDisabled": "Kunci biometrik nonaktif.",
     "settings.guestAccountSection": "Sinkronisasi Akun",
-    "settings.guestUpgradeTitle": "Simpan & Sinkronkan Profil Alergi",
+    "settings.guestUpgradeTitle": "Simpan & Sinkronkan Profil",
     "settings.guestUpgradeDesc":
-      "Saat ini data hanya tersimpan lokal di perangkat ini. Masuk atau buat akun untuk mencadangkan profil keluarga ke cloud.",
+      "Data hanya tersimpan lokal. Masuk untuk cadangkan ke cloud.",
     "settings.guestLogin": "Masuk ke Akun",
     "settings.guestRegister": "Buat Akun Baru",
     "settings.sessionSection": "Sesi & Keluar",
     "settings.guestLogout": "Keluar dari Mode Tamu",
-    "settings.guestLogoutDesc":
-      "Akhiri sesi tamu dan kembali ke halaman awal untuk masuk dengan akun.",
-    "settings.guestLogoutConfirm":
-      "Keluar dari mode tamu sekarang? Anda akan diarahkan ke halaman awal.",
+    "settings.guestLogoutDesc": "",
+    "settings.guestLogoutConfirm": "Keluar dari mode tamu?",
     "settings.logoutAction": "Keluar dari Akun",
-    "settings.logoutDesc":
-      "Akhiri sesi di perangkat ini. Profil alergi Anda tetap aman di cloud.",
+    "settings.logoutDesc": "",
     "settings.dangerZoneSection": "Zona Berbahaya",
     "settings.deleteAccountTitle": "Hapus Akun Permanen",
     "settings.deleteAccountDesc":
-      "Menghapus akun akan menghapus permanen akun Firebase, semua profil alergi keluarga, dan riwayat lokal. Tindakan ini tidak dapat dibatalkan.",
+      "Hapus akun, profil alergi, dan riwayat secara permanen.",
     "settings.deleteAccountBtn": "Hapus Akun",
     "settings.deleteModalTitle": "Konfirmasi Hapus Akun",
     "settings.deleteModalDesc":
-      "Semua profil alergi keluarga dan data akun Anda akan dihapus permanen. Masukkan password saat ini untuk melanjutkan.",
+      "Masukkan password untuk menghapus akun secara permanen.",
     "settings.deletePasswordLabel": "Password Saat Ini",
-    "settings.deletePasswordPlaceholder": "Masukkan password akun Anda",
+    "settings.deletePasswordPlaceholder": "Masukkan password akun",
     "settings.deleteConfirmAction": "Hapus Permanen",
-    "settings.deleteSuccess": "Akun Anda berhasil dihapus secara permanen.",
+    "settings.deleteSuccess": "Akun berhasil dihapus permanen.",
     "settings.googleAccount": "Terhubung dengan Google",
     "settings.emailAccount": "Akun Email",
-    "settings.emailReadOnlyHint":
-      "Alamat email terikat dengan metode login dan tidak dapat diubah di sini.",
+    "settings.emailReadOnlyHint": "Tidak dapat diubah.",
     "settings.googleManagedPasswordTitle": "Kata Sandi Dikelola Google",
-    "settings.googleManagedPasswordDesc":
-      "Kamu masuk menggunakan Google. Pengaturan kata sandi dan keamanan login dilakukan melalui akun Google kamu.",
+    "settings.googleManagedPasswordDesc": "Diatur melalui akun Google kamu.",
     "settings.changePasswordBtn": "Ubah Kata Sandi",
-    "settings.changePasswordDesc":
-      "Perbarui kata sandi akun email kamu untuk menjaga keamanan.",
+    "settings.changePasswordDesc": "Perbarui kata sandi akun.",
     "settings.changePasswordModalTitle": "Ubah Kata Sandi",
-    "settings.changePasswordModalDesc":
-      "Masukkan kata sandi saat ini untuk verifikasi, lalu buat kata sandi baru minimal 6 karakter.",
+    "settings.changePasswordModalDesc": "Kata sandi baru minimal 6 karakter.",
     "settings.newPasswordLabel": "Kata Sandi Baru",
     "settings.confirmNewPassword": "Konfirmasi Kata Sandi Baru",
     "settings.passwordMinLength": "Kata sandi baru minimal 6 karakter.",
@@ -310,7 +302,7 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "settings.passwordChangedSuccess": "Kata sandi berhasil diperbarui.",
     "settings.savePasswordAction": "Simpan Kata Sandi",
     "settings.deleteModalGoogleDesc":
-      "Semua profil alergi dan data akun kamu akan dihapus permanen. Lanjutkan untuk verifikasi ulang lewat Google dan menghapus akun.",
+      "Verifikasi lewat Google untuk menghapus akun secara permanen.",
     "settings.deleteConfirmGoogleAction": "Verifikasi Google & Hapus",
 
     // Common
@@ -383,6 +375,8 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "scanner.title": "Point camera at ingredient label",
     "scanner.subtitle": "Ensure text is clear and well-lit",
     "scanner.manualInput": "Manual Ingredient Input",
+    "scanner.manualShort": "Manual",
+    "scanner.flash": "Flash",
     "scanner.manualTitle": "Manual Ingredient Input",
     "scanner.manualInstruction": "Type or paste the ingredients list below to test for allergens:",
     "scanner.quickPresets": "⚡ QUICK TEST PRESETS:",
@@ -450,7 +444,7 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "history.clearConfirmMsg":
       "Are you sure you want to clear all scan history records?",
     "history.emptyHint":
-      "Every food package you check will be automatically saved here with allergen results and affected family profiles.",
+      "Scanned products are saved here automatically.",
     "history.emptyFiltered": "No products in category",
     "history.emptyFilteredTitle": "No Matching Records",
     "history.startScan": "Start Scanning Now",
@@ -497,27 +491,24 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "profile.customSectionSubtitle": "Additional ingredients you set yourself",
     "profile.customCategory": "Custom",
     "profile.customDefaultDesc":
-      "Custom allergen automatically monitored when scanning food ingredients.",
+      "Monitored during scans.",
     "profile.addCustomBtnTitle": "Add Custom Allergen",
-    "profile.addCustomBtnSubtitle":
-      "Set your own ingredient name, icon, and notes",
-    "profile.addCustomModalSubtitle":
-      "Set the name, icon, and details of an ingredient you want to avoid.",
+    "profile.addCustomBtnSubtitle": "Set your own ingredient",
+    "profile.addCustomModalSubtitle": "Set an ingredient to avoid.",
     "profile.customNameLabel": "Allergen Name *",
     "profile.customNamePlaceholder": "e.g. Coffee, Strawberry, MSG...",
-    "profile.customIconLabel": "Choose Icon",
+    "profile.customIconLabel": "Icon",
     "profile.customIconSelected": "Selected",
-    "profile.customIconHint":
-      "Pick an icon that best represents this ingredient:",
+    "profile.customIconHint": "Pick an icon:",
     "profile.customDerivativesLabel":
-      "Hidden Derivatives / Other Names (Optional)",
+      "Derivatives / Other Names (Optional)",
     "profile.customDerivativesHint":
-      "Related terms the scanner should also match (comma-separated):",
+      "Auto-filled from Open Food Facts (ID & EN), editable:",
     "profile.customDerivativesPlaceholder":
-      "e.g. espresso, caffeine, robusta, latte",
-    "profile.customDescLabel": "Description / Notes (Optional)",
+      "e.g. coffee, kopi, caffeine, espresso",
+    "profile.customDescLabel": "Notes (Optional)",
     "profile.customDescPlaceholder":
-      "e.g. Triggers itching, heart palpitations, or acid reflux...",
+      "e.g. triggers itching or acid reflux",
     "profile.customAllergen": "Add Custom / Rare Allergen",
     "profile.customPlaceholder": "e.g. mustard, strawberry...",
     "profile.registeredAllergens": "Registered Allergens:",
@@ -549,25 +540,25 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "profile.avatarDefault": "Initials",
     "profile.catalogHint": "Tap to add or enable an allergen for the profile:",
     "allergen.peanut.description":
-      "One of the most severe allergens. Often hidden in baked goods, sauces, and Asian dishes.",
+      "Common in snacks, sauces, baked goods, and Asian dishes.",
     "allergen.treenut.description":
-      "Commonly found in cereals, energy bars, pestos, and confectionery.",
+      "Found in cereals, energy bars, spreads, and confectionery.",
     "allergen.dairy.description":
-      "Includes lactose, casein, and whey proteins commonly used as thickeners.",
+      "Includes milk, lactose, casein, whey, butter, and cheese.",
     "allergen.gluten.description":
-      "Critical for Celiac disease and non-celiac gluten sensitivity.",
+      "Includes wheat, wheat flour, barley, and rye.",
     "allergen.egg.description":
-      "Used extensively as binders in pasta, baked goods, dressings, and vaccines.",
+      "Common binder in pasta, baked goods, and dressings.",
     "allergen.soy.description":
-      "Ubiquitous emulsifier, such as soy lecithin, and filler in processed foods.",
+      "Includes soy, soy lecithin, soy sauce, tofu, and tempeh.",
     "allergen.fish.description":
-      "Fish proteins can trigger airborne or contact allergic reactions.",
+      "Includes fish meat, fish sauce, and fish extracts.",
     "allergen.shellfish.description":
-      "Tropomyosin protein causes severe reactions even in trace amounts.",
+      "Includes shrimp, crab, squid, shellfish, and shrimp paste.",
     "allergen.sesame.description":
-      "Recently designated as the 9th major federal allergen. Found in bakery buns and hummus.",
+      "Found in buns, crackers, hummus, and sesame oil.",
     "allergen.sulfite.description":
-      "Preservative in dried fruits, wines, vinegar, and pickled foods.",
+      "Preservative in dried fruit, wine, vinegar, and pickles.",
 
     // Settings
     "settings.title": "Settings",
@@ -601,51 +592,44 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "settings.fullNamePlaceholder": "Full name",
     "settings.securitySection": "Security & Privacy",
     "settings.biometricLock": "Biometric Lock",
-    "settings.biometricDesc": "Protect family allergy profiles with fingerprint or facial recognition.",
+    "settings.biometricDesc": "Lock with fingerprint or face.",
     "settings.biometricUnavailable": "Biometric hardware is unavailable or not enrolled on this device.",
-    "settings.biometricPrompt": "Scan your fingerprint or face to authenticate.",
-    "settings.biometricEnabled": "Biometric lock has been enabled.",
-    "settings.biometricDisabled": "Biometric lock has been disabled.",
+    "settings.biometricPrompt": "Scan your fingerprint or face to verify.",
+    "settings.biometricEnabled": "Biometric lock enabled.",
+    "settings.biometricDisabled": "Biometric lock disabled.",
     "settings.guestAccountSection": "Account Sync",
-    "settings.guestUpgradeTitle": "Save & Sync Allergy Profiles",
+    "settings.guestUpgradeTitle": "Save & Sync Profiles",
     "settings.guestUpgradeDesc":
-      "Your data is currently stored only on this device. Log in or create an account to back up family profiles to the cloud.",
+      "Saved locally only. Sign in to back up to cloud.",
     "settings.guestLogin": "Log In",
     "settings.guestRegister": "Create Account",
     "settings.sessionSection": "Session & Sign Out",
     "settings.guestLogout": "Exit Guest Mode",
-    "settings.guestLogoutDesc":
-      "End this guest session and return to the start screen to sign in with an account.",
-    "settings.guestLogoutConfirm":
-      "Exit guest mode now? You will return to the start screen.",
+    "settings.guestLogoutDesc": "",
+    "settings.guestLogoutConfirm": "Exit guest mode?",
     "settings.logoutAction": "Log Out",
-    "settings.logoutDesc":
-      "Sign out on this device. Your allergy profiles remain safely stored in the cloud.",
+    "settings.logoutDesc": "",
     "settings.dangerZoneSection": "Danger Zone",
     "settings.deleteAccountTitle": "Delete Account Permanently",
     "settings.deleteAccountDesc":
-      "Deleting your account permanently erases your Firebase account, all family allergy profiles, and local history. This action cannot be undone.",
+      "Permanently deletes your account, profiles, and history.",
     "settings.deleteAccountBtn": "Delete Account",
     "settings.deleteModalTitle": "Confirm Account Deletion",
     "settings.deleteModalDesc":
-      "All family allergy profiles and account data will be permanently deleted. Enter your current password to continue.",
+      "Enter your password to permanently delete your account.",
     "settings.deletePasswordLabel": "Current Password",
-    "settings.deletePasswordPlaceholder": "Enter your account password",
+    "settings.deletePasswordPlaceholder": "Enter your password",
     "settings.deleteConfirmAction": "Delete Permanently",
-    "settings.deleteSuccess": "Your account has been permanently deleted.",
+    "settings.deleteSuccess": "Account permanently deleted.",
     "settings.googleAccount": "Connected with Google",
     "settings.emailAccount": "Email Account",
-    "settings.emailReadOnlyHint":
-      "Email is tied to your sign-in method and cannot be edited here.",
+    "settings.emailReadOnlyHint": "Cannot be changed.",
     "settings.googleManagedPasswordTitle": "Password Managed by Google",
-    "settings.googleManagedPasswordDesc":
-      "You signed in with Google. Password and login security are managed directly in your Google Account.",
+    "settings.googleManagedPasswordDesc": "Managed in your Google Account.",
     "settings.changePasswordBtn": "Change Password",
-    "settings.changePasswordDesc":
-      "Update your email account password to keep your account secure.",
+    "settings.changePasswordDesc": "Update your account password.",
     "settings.changePasswordModalTitle": "Change Password",
-    "settings.changePasswordModalDesc":
-      "Enter your current password to verify, then set a new password with at least 6 characters.",
+    "settings.changePasswordModalDesc": "New password must be at least 6 characters.",
     "settings.newPasswordLabel": "New Password",
     "settings.confirmNewPassword": "Confirm New Password",
     "settings.passwordMinLength": "New password must be at least 6 characters.",
@@ -653,7 +637,7 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "settings.passwordChangedSuccess": "Password updated successfully.",
     "settings.savePasswordAction": "Save Password",
     "settings.deleteModalGoogleDesc":
-      "All allergy profiles and account data will be permanently deleted. Continue to re-verify via Google and delete your account.",
+      "Verify via Google to permanently delete your account.",
     "settings.deleteConfirmGoogleAction": "Verify Google & Delete",
 
     // Common

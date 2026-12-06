@@ -4,194 +4,309 @@ import {
   MatchedAllergen,
   HighlightToken,
   RiskLevel,
-  AllergenDefinition
+  AllergenDefinition,
 } from '../types/allergen';
-import { STANDARD_ALLERGENS, PRECAUTIONARY_STATEMENTS } from '../constants/allergens';
+import { STANDARD_ALLERGENS } from '../constants/allergens';
+import { splitIngredientSections, IngredientSections } from '../services/ingredientText';
 import { CustomAllergen, SubProfile } from '../types/profile';
 
-// Evaluates extracted ingredient text against a list of user allergens.
+export type AllergenMatchSections = Partial<IngredientSections>;
 
 export function analyzeAllergens(
   extractedText: string,
   userAllergenIds: string[],
   customAllergens: CustomAllergen[] = [],
-  profiles?: SubProfile[]
+  profiles?: SubProfile[],
+  sections?: AllergenMatchSections
 ): AllergenAnalysisResult {
-    const startTime = Date.now();
+  const startTime = Date.now();
 
-    if (!extractedText || !extractedText.trim() || (userAllergenIds.length === 0 && customAllergens.length === 0)) {
-      return {
-        overallRisk: 'SAFE' as RiskLevel,
-        rawText: extractedText || '',
-        matchedAllergens: [],
-        safeIngredients: [],
-        highlightedTokens: [],
-        executionTimeMs: 0,
-        timestamp: Date.now(),
-        sourceType: 'CAMERA_OCR',
-      };
-    }
-
-    const lowerFullText = extractedText.toLowerCase();
-    const activeProfiles = profiles ? profiles.filter((p) => p.enabled !== false) : [];
-
-    // 1. Resolve selected allergen definitions & derivatives
-    const standardDefs = STANDARD_ALLERGENS.filter((def) =>
-      userAllergenIds.some((id) => id.toLowerCase() === def.id.toLowerCase())
-    );
-
-    const activeCustom = customAllergens.filter((ca) => ca.enabled !== false);
-    const customDefs: AllergenDefinition[] = activeCustom.map((ca) => {
-      const sanitizedName = ca.name.trim().toLowerCase();
-      const existingDerivatives = Array.isArray(ca.derivatives) ? ca.derivatives : [];
-      const derivatives = Array.from(
-        new Set([
-          sanitizedName,
-          ...existingDerivatives.map((d) => (typeof d === 'string' ? d.trim().toLowerCase() : '')).filter(Boolean),
-        ])
-      );
-      return {
-        id: ca.id,
-        name: ca.name,
-        icon: ca.icon || '⚠️',
-        category: 'Custom',
-        derivatives,
-        description: ca.description,
-      };
-    });
-
-    const activeAllergenDefs = [...standardDefs, ...customDefs];
-
-    // 2. Check for precautionary statements in the full text
-    const isPrecautionaryContext = PRECAUTIONARY_STATEMENTS.some((statement) =>
-      lowerFullText.includes(statement)
-    );
-
-    // 3. Tokenize text into words, punctuation, and delimiters
-    // Splits by spaces, commas, colons, parentheses, semicolons
-    const tokens = extractedText.split(/(\s+|[,\(\)\[\]\.:;])/);
-
-    const matchedAllergens: MatchedAllergen[] = [];
-    const highlightedTokens: HighlightToken[] = [];
-    const matchedWordsSet = new Set<string>();
-
-    // 4. Token-by-token matching against allergens and derivatives
-    for (let i = 0; i < tokens.length; i++) {
-      const rawToken = tokens[i];
-      const cleanToken = rawToken.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-
-      if (!cleanToken) {
-        highlightedTokens.push({ text: rawToken, isDangerous: false, isWarning: false });
-        continue;
-      }
-
-      let isDangerousMatch = false;
-      let isWarningMatch = false;
-      let matchedName = '';
-      let matchingProfileNames: string[] | undefined;
-
-      for (const def of activeAllergenDefs) {
-        // Direct match with allergen name or any known derivative
-        const isMatched = def.derivatives.some((d) => {
-          const lowerD = d.toLowerCase();
-          return cleanToken === lowerD || cleanToken.startsWith(lowerD) || cleanToken.endsWith(lowerD);
-        });
-
-        if (isMatched) {
-          matchedName = def.name;
-          const isDerivative = cleanToken !== def.name.toLowerCase() && cleanToken !== def.id;
-
-          if (isPrecautionaryContext && !lowerFullText.slice(0, lowerFullText.indexOf(cleanToken)).includes('ingredients:')) {
-            isWarningMatch = true;
-          } else {
-            isDangerousMatch = true;
-          }
-
-          if (activeProfiles.length > 0) {
-            matchingProfileNames = activeProfiles
-              .filter((p) => {
-                const hasStandard = p.allergens.some(
-                  (id) => id.toLowerCase() === def.id.toLowerCase()
-                );
-                const hasCustom = (p.customAllergens || []).some(
-                  (ca) =>
-                    (ca.id === def.id || ca.name.toLowerCase() === def.name.toLowerCase()) &&
-                    ca.enabled !== false
-                );
-                return hasStandard || hasCustom;
-              })
-              .map((p) => p.name);
-          }
-
-          if (!matchedWordsSet.has(cleanToken)) {
-            matchedWordsSet.add(cleanToken);
-            matchedAllergens.push({
-              allergenId: def.id,
-              allergenName: def.name,
-              matchedWord: rawToken.trim(),
-              isDerivative,
-              isPrecautionary: isWarningMatch,
-              severity: isDangerousMatch ? 'HIGH' : 'MODERATE',
-              matchedProfiles: matchingProfileNames && matchingProfileNames.length > 0 ? matchingProfileNames : undefined,
-            });
-          }
-
-          break; // Avoid double matching same token
+  const resolvedSections =
+    sections && (sections.ingredientsText !== undefined || sections.precautionaryText !== undefined)
+      ? {
+          ingredientsText: (sections.ingredientsText ?? '').trim(),
+          precautionaryText: (sections.precautionaryText ?? '').trim(),
         }
-      }
+      : splitIngredientSections(extractedText || '');
 
-      highlightedTokens.push({
-        text: rawToken,
-        isDangerous: isDangerousMatch,
-        isWarning: isWarningMatch,
-        matchedAllergenName: matchedName || undefined,
-        matchedProfiles: matchingProfileNames && matchingProfileNames.length > 0 ? matchingProfileNames : undefined,
-      });
-    }
+  const combinedText =
+    extractedText?.trim() ||
+    [resolvedSections.ingredientsText, resolvedSections.precautionaryText].filter(Boolean).join(' ').trim();
 
-    // 5. Determine overall product risk
-    let overallRisk: RiskLevel = 'SAFE';
-    if (matchedAllergens.some((m) => !m.isPrecautionary && m.severity === 'HIGH')) {
-      overallRisk = 'DANGER';
-    } else if (matchedAllergens.some((m) => m.isPrecautionary || m.severity === 'MODERATE')) {
-      overallRisk = 'WARNING';
-    }
-
-    // 6. Extract safe ingredients
-    const safeIngredients = extractedText
-      .split(/[,;\n]/)
-      .map((item) => item.replace(/ingredients:?/i, '').trim())
-      .filter((item) => {
-        const lower = item.toLowerCase();
-        return (
-          item.length > 2 &&
-          !matchedAllergens.some((m) => lower.includes(m.matchedWord.toLowerCase()))
-        );
-      });
-
-    const executionTimeMs = Date.now() - startTime;
-
+  if (!combinedText || (userAllergenIds.length === 0 && customAllergens.length === 0)) {
     return {
-      overallRisk,
-      rawText: extractedText,
-      matchedAllergens,
-      safeIngredients,
-      highlightedTokens,
-      executionTimeMs,
+      overallRisk: 'SAFE' as RiskLevel,
+      rawText: extractedText || combinedText,
+      ingredientsText: resolvedSections.ingredientsText,
+      precautionaryText: resolvedSections.precautionaryText,
+      matchedAllergens: [],
+      safeIngredients: [],
+      highlightedTokens: [],
+      executionTimeMs: 0,
       timestamp: Date.now(),
       sourceType: 'CAMERA_OCR',
     };
+  }
+
+  const activeProfiles = profiles ? profiles.filter((p) => p.enabled !== false) : [];
+
+  const standardDefs = STANDARD_ALLERGENS.filter((def) =>
+    userAllergenIds.some((id) => id.toLowerCase() === def.id.toLowerCase())
+  );
+
+  const activeCustom = customAllergens.filter((ca) => ca.enabled !== false);
+  const customDefs: AllergenDefinition[] = activeCustom.map((ca) => {
+    const sanitizedName = ca.name.trim().toLowerCase();
+    const existingDerivatives = Array.isArray(ca.derivatives) ? ca.derivatives : [];
+    const derivatives = Array.from(
+      new Set([
+        sanitizedName,
+        ...existingDerivatives.map((d) => (typeof d === 'string' ? d.trim().toLowerCase() : '')).filter(Boolean),
+      ])
+    );
+    return {
+      id: ca.id,
+      name: ca.name,
+      icon: ca.icon || '⚠️',
+      category: 'Custom',
+      derivatives,
+      description: ca.description,
+    };
+  });
+
+  const activeAllergenDefs = [...standardDefs, ...customDefs];
+  const matchedAllergens: MatchedAllergen[] = [];
+  const highlightedTokens: HighlightToken[] = [];
+  const matchedWordsSet = new Set<string>();
+
+  interface PhraseRule {
+    def: AllergenDefinition;
+    words: string[];
+    rawDerivative: string;
+  }
+
+  interface SingleRule {
+    def: AllergenDefinition;
+    word: string;
+  }
+
+  const phraseRules: PhraseRule[] = [];
+  const singleRules: SingleRule[] = [];
+
+  for (const def of activeAllergenDefs) {
+    for (const derivative of def.derivatives) {
+      const normalizedWords = derivative
+        .toLowerCase()
+        .split(/[\s/-]+/)
+        .map((w) => w.replace(/[^a-z0-9]/g, ''))
+        .filter(Boolean);
+
+      if (normalizedWords.length >= 2) {
+        phraseRules.push({ def, words: normalizedWords, rawDerivative: derivative.toLowerCase() });
+      } else if (normalizedWords.length === 1) {
+        singleRules.push({ def, word: normalizedWords[0] });
+      }
+    }
+  }
+
+  // Evaluate longer multi-word phrases first so "kacang kedelai" maps to soy rather than generic "kacang".
+  phraseRules.sort(
+    (a, b) => b.words.length - a.words.length || b.rawDerivative.length - a.rawDerivative.length
+  );
+
+  const matchesWord = (cleanToken: string, target: string): boolean =>
+    cleanToken === target ||
+    cleanToken === `${target}s` ||
+    cleanToken === `${target}es` ||
+    (target.length >= 4 && (cleanToken.startsWith(target) || cleanToken.endsWith(target)));
+
+  const matchesPhraseWord = (cleanToken: string, target: string): boolean =>
+    cleanToken === target || cleanToken === `${target}s` || cleanToken === `${target}es`;
+
+  const resolveMatchingProfiles = (def: AllergenDefinition): string[] | undefined => {
+    if (activeProfiles.length === 0) return undefined;
+    const names = activeProfiles
+      .filter((p) => {
+        const hasStandard = p.allergens.some((id) => id.toLowerCase() === def.id.toLowerCase());
+        const hasCustom = (p.customAllergens || []).some(
+          (ca) =>
+            (ca.id === def.id || ca.name.toLowerCase() === def.name.toLowerCase()) &&
+            ca.enabled !== false
+        );
+        return hasStandard || hasCustom;
+      })
+      .map((p) => p.name);
+    return names.length > 0 ? names : undefined;
+  };
+
+  const evaluateSection = (sectionText: string, isPrecautionarySection: boolean) => {
+    if (!sectionText) return;
+    const tokens = sectionText.split(/(\s+|[,\(\)\[\]\.:;\/-])/);
+    const wordTokens: { tokenIndex: number; clean: string }[] = [];
+
+    for (let i = 0; i < tokens.length; i += 1) {
+      const clean = tokens[i].trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (clean) {
+        wordTokens.push({ tokenIndex: i, clean });
+      }
+    }
+
+    const tokenToWordIdx = new Map<number, number>();
+    for (let w = 0; w < wordTokens.length; w += 1) {
+      tokenToWordIdx.set(wordTokens[w].tokenIndex, w);
+    }
+
+    for (let i = 0; i < tokens.length; i += 1) {
+      const wordIdx = tokenToWordIdx.get(i);
+      if (wordIdx === undefined) {
+        if (tokens[i]) {
+          highlightedTokens.push({ text: tokens[i], isDangerous: false, isWarning: false });
+        }
+        continue;
+      }
+
+      let matchedDef: AllergenDefinition | null = null;
+      let spanEndTokenIndex = i;
+      let matchedKey = '';
+
+      for (const rule of phraseRules) {
+        if (wordIdx + rule.words.length > wordTokens.length) continue;
+
+        let allMatch = true;
+        for (let k = 0; k < rule.words.length; k += 1) {
+          if (!matchesPhraseWord(wordTokens[wordIdx + k].clean, rule.words[k])) {
+            allMatch = false;
+            break;
+          }
+          // Do not bridge across sentence/list punctuation like commas or periods.
+          if (k > 0) {
+            const between = tokens
+              .slice(wordTokens[wordIdx + k - 1].tokenIndex + 1, wordTokens[wordIdx + k].tokenIndex)
+              .join('');
+            if (/[,;:\.\(\)\[\]]/.test(between)) {
+              allMatch = false;
+              break;
+            }
+          }
+        }
+
+        if (allMatch) {
+          matchedDef = rule.def;
+          spanEndTokenIndex = wordTokens[wordIdx + rule.words.length - 1].tokenIndex;
+          matchedKey = rule.words.join(' ');
+          break;
+        }
+      }
+
+      if (!matchedDef) {
+        const cleanToken = wordTokens[wordIdx].clean;
+        for (const rule of singleRules) {
+          if (matchesWord(cleanToken, rule.word)) {
+            matchedDef = rule.def;
+            matchedKey = cleanToken;
+            break;
+          }
+        }
+      }
+
+      if (!matchedDef) {
+        highlightedTokens.push({ text: tokens[i], isDangerous: false, isWarning: false });
+        continue;
+      }
+
+      const matchedSpanText = tokens.slice(i, spanEndTokenIndex + 1).join('');
+      const trimmedSpan = matchedSpanText.trim();
+      const lowerSpan = trimmedSpan.toLowerCase();
+      const isDerivative =
+        lowerSpan !== matchedDef.name.toLowerCase() && lowerSpan !== matchedDef.id.toLowerCase();
+      const isDangerousMatch = !isPrecautionarySection;
+      const isWarningMatch = isPrecautionarySection;
+      const matchingProfileNames = resolveMatchingProfiles(matchedDef);
+
+      const dedupeKey = `${matchedDef.id}:${matchedKey}`;
+      if (!matchedWordsSet.has(dedupeKey)) {
+        matchedWordsSet.add(dedupeKey);
+        matchedAllergens.push({
+          allergenId: matchedDef.id,
+          allergenName: matchedDef.name,
+          matchedWord: trimmedSpan,
+          isDerivative,
+          isPrecautionary: isWarningMatch,
+          severity: isDangerousMatch ? 'HIGH' : 'MODERATE',
+          matchedProfiles: matchingProfileNames,
+        });
+      }
+
+      highlightedTokens.push({
+        text: matchedSpanText,
+        isDangerous: isDangerousMatch,
+        isWarning: isWarningMatch,
+        matchedAllergenName: matchedDef.name,
+        matchedProfiles: matchingProfileNames,
+      });
+
+      i = spanEndTokenIndex;
+    }
+  };
+
+  // Match direct ingredients before precautionary statements so real allergens stay HIGH severity.
+  evaluateSection(resolvedSections.ingredientsText, false);
+  if (resolvedSections.ingredientsText && resolvedSections.precautionaryText) {
+    highlightedTokens.push({ text: '\n', isDangerous: false, isWarning: false });
+  }
+  evaluateSection(resolvedSections.precautionaryText, true);
+
+  let overallRisk: RiskLevel = 'SAFE';
+  if (matchedAllergens.some((m) => !m.isPrecautionary && m.severity === 'HIGH')) {
+    overallRisk = 'DANGER';
+  } else if (matchedAllergens.some((m) => m.isPrecautionary || m.severity === 'MODERATE')) {
+    overallRisk = 'WARNING';
+  }
+
+  const safeIngredients = resolvedSections.ingredientsText
+    .split(/[,;\n]/)
+    .map((item) => item.replace(/^(?:ingredients?|komposisi)\s*[:：-]?\s*/i, '').trim())
+    .filter((item) => {
+      const lower = item.toLowerCase();
+      return (
+        item.length > 2 &&
+        !matchedAllergens.some((m) => lower.includes(m.matchedWord.toLowerCase()))
+      );
+    });
+
+  const executionTimeMs = Date.now() - startTime;
+
+  return {
+    overallRisk,
+    rawText: combinedText,
+    ingredientsText: resolvedSections.ingredientsText,
+    precautionaryText: resolvedSections.precautionaryText,
+    matchedAllergens,
+    safeIngredients,
+    highlightedTokens,
+    executionTimeMs,
+    timestamp: Date.now(),
+    sourceType: 'CAMERA_OCR',
+  };
 }
 
 export function analyzeAllergensForProfiles(
   extractedText: string,
-  profiles: SubProfile[]
+  profiles: SubProfile[],
+  sections?: AllergenMatchSections
 ): AllergenAnalysisResult {
   const activeProfiles = profiles.filter((p) => p.enabled !== false);
-  if (activeProfiles.length === 0 || !extractedText || !extractedText.trim()) {
+  const hasInput =
+    Boolean(extractedText?.trim()) ||
+    Boolean(sections?.ingredientsText?.trim()) ||
+    Boolean(sections?.precautionaryText?.trim());
+
+  if (activeProfiles.length === 0 || !hasInput) {
     return {
       overallRisk: 'SAFE' as RiskLevel,
       rawText: extractedText || '',
+      ingredientsText: sections?.ingredientsText,
+      precautionaryText: sections?.precautionaryText,
       matchedAllergens: [],
       safeIngredients: [],
       highlightedTokens: extractedText ? [{ text: extractedText, isDangerous: false, isWarning: false }] : [],
@@ -206,17 +321,18 @@ export function analyzeAllergensForProfiles(
   const customAllergens = activeProfiles.flatMap((p) =>
     (p.customAllergens || []).filter((ca) => ca.enabled !== false)
   );
-  return analyzeAllergens(extractedText, userAllergenIds, customAllergens, activeProfiles);
+  return analyzeAllergens(extractedText, userAllergenIds, customAllergens, activeProfiles, sections);
 }
 
 export function useAllergenMatch(
   extractedText: string,
   userAllergenIds: string[],
   customAllergens: CustomAllergen[] = [],
-  profiles?: SubProfile[]
+  profiles?: SubProfile[],
+  sections?: AllergenMatchSections
 ): AllergenAnalysisResult {
   return useMemo(
-    () => analyzeAllergens(extractedText, userAllergenIds, customAllergens, profiles),
-    [extractedText, userAllergenIds, customAllergens, profiles]
+    () => analyzeAllergens(extractedText, userAllergenIds, customAllergens, profiles, sections),
+    [extractedText, userAllergenIds, customAllergens, profiles, sections]
   );
 }

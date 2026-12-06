@@ -1,6 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import React, { useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Keyboard,
   LayoutAnimation,
   Modal,
@@ -18,6 +19,7 @@ import {
 
 import { colors, radii, spacing, typography } from "../../constants/theme";
 import { useLanguage } from "../../i18n/LanguageContext";
+import { fetchCustomAllergenDerivatives } from "../../services/openFoodFactsService";
 
 if (
   Platform.OS === "android" &&
@@ -51,7 +53,69 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
   const [derivativesText, setDerivativesText] = useState("");
   const [description, setDescription] = useState("");
   const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [isFetchingDerivatives, setIsFetchingDerivatives] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
+  const fetchRequestIdRef = useRef(0);
+  const fetchedForNameRef = useRef("");
+  const fetchedDerivativesRef = useRef<string[]>([]);
+  const userEditedDerivativesRef = useRef(false);
+
+  const handleNameChange = (nextValue: string) => {
+    setName(nextValue);
+    if (nextValue.trim().length < 2) {
+      fetchRequestIdRef.current += 1;
+      fetchedForNameRef.current = "";
+      fetchedDerivativesRef.current = [];
+      setIsFetchingDerivatives(false);
+      if (!userEditedDerivativesRef.current) {
+        setDerivativesText("");
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (!visible) return;
+    const trimmed = name.trim();
+    if (trimmed.length < 2) return;
+
+    const requestId = ++fetchRequestIdRef.current;
+    const timer = setTimeout(() => {
+      setIsFetchingDerivatives(true);
+      void fetchCustomAllergenDerivatives(trimmed)
+        .then((results) => {
+          if (fetchRequestIdRef.current !== requestId) return;
+          const distinct = results.filter(
+            (item) => item.toLowerCase() !== trimmed.toLowerCase()
+          );
+          fetchedForNameRef.current = trimmed.toLowerCase();
+          fetchedDerivativesRef.current = distinct;
+          if (!userEditedDerivativesRef.current) {
+            setDerivativesText(distinct.join(", "));
+          }
+        })
+        .finally(() => {
+          if (fetchRequestIdRef.current === requestId) {
+            setIsFetchingDerivatives(false);
+          }
+        });
+    }, 550);
+
+    return () => clearTimeout(timer);
+  }, [name, visible]);
+
+  const resetForm = () => {
+    fetchRequestIdRef.current += 1;
+    fetchedForNameRef.current = "";
+    fetchedDerivativesRef.current = [];
+    userEditedDerivativesRef.current = false;
+    setIsFetchingDerivatives(false);
+    setIsSaving(false);
+    setName("");
+    setDerivativesText("");
+    setDescription("");
+    setSelectedIcon("☕");
+  };
 
   useEffect(() => {
     const showEvent =
@@ -83,28 +147,39 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
     };
   }, []);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const trimmedName = name.trim();
-    if (!trimmedName) return;
+    if (!trimmedName || isSaving) return;
     Keyboard.dismiss();
-    const parsedDerivatives = derivativesText
+
+    const parsedManual = derivativesText
       .split(/[,;\n]/)
       .map((d) => d.trim().toLowerCase())
       .filter(Boolean);
-    onSave(trimmedName, selectedIcon, description.trim(), parsedDerivatives);
-    setName("");
-    setDerivativesText("");
-    setDescription("");
-    setSelectedIcon("☕");
+
+    let autoDerivatives = fetchedDerivativesRef.current;
+    if (fetchedForNameRef.current !== trimmedName.toLowerCase()) {
+      setIsSaving(true);
+      try {
+        autoDerivatives = await fetchCustomAllergenDerivatives(trimmedName);
+      } finally {
+        setIsSaving(false);
+      }
+    }
+
+    const mergedDerivatives = Array.from(
+      new Set([...autoDerivatives, ...parsedManual])
+    );
+
+    onSave(trimmedName, selectedIcon, description.trim(), mergedDerivatives);
+    resetForm();
     onClose();
   };
 
   const handleCancel = () => {
+    if (isSaving) return;
     Keyboard.dismiss();
-    setName("");
-    setDerivativesText("");
-    setDescription("");
-    setSelectedIcon("☕");
+    resetForm();
     onClose();
   };
 
@@ -142,13 +217,9 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
             isFloating && styles.cardFloating,
           ]}
         >
-          {/* Header */}
           <View style={styles.header}>
             <View style={styles.headerTitleWrap}>
               <Text style={styles.title}>{t("profile.addCustomBtnTitle")}</Text>
-              <Text style={styles.subtitle}>
-                {t("profile.addCustomModalSubtitle")}
-              </Text>
             </View>
             <TouchableOpacity
               onPress={handleCancel}
@@ -177,7 +248,7 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
                 placeholder={t("profile.customNamePlaceholder")}
                 placeholderTextColor={colors.textMuted}
                 value={name}
-                onChangeText={setName}
+                onChangeText={handleNameChange}
                 autoFocus={false}
                 returnKeyType="next"
                 onFocus={() => {
@@ -186,19 +257,15 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
               />
             </View>
 
-            {/* Field 2: Pilih Logo / Ikon (Grid Lengkap) */}
             <View style={styles.formGroup}>
               <View style={styles.iconHeaderRow}>
                 <Text style={styles.fieldLabel}>
                   {t("profile.customIconLabel")}
                 </Text>
                 <Text style={styles.selectedIconPreview}>
-                  {t("profile.customIconSelected")}: {selectedIcon}
+                  {selectedIcon}
                 </Text>
               </View>
-              <Text style={styles.fieldHint}>
-                {t("profile.customIconHint")}
-              </Text>
               <View style={styles.iconGrid}>
                 {PRESET_ICONS.map((icon) => {
                   const isSelected = selectedIcon === icon;
@@ -219,20 +286,33 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
               </View>
             </View>
 
-            {/* Field 3: Turunan Tersembunyi / Nama Lain (Opsional) */}
             <View style={styles.formGroup}>
-              <Text style={styles.fieldLabel}>
-                {t("profile.customDerivativesLabel")}
-              </Text>
+              <View style={styles.derivativesHeaderRow}>
+                <Text style={styles.fieldLabel}>
+                  {t("profile.customDerivativesLabel")}
+                </Text>
+                {isFetchingDerivatives && (
+                  <View style={styles.fetchingBadge}>
+                    <ActivityIndicator size="small" color={colors.primary} />
+                    <Text style={styles.fetchingText}>Open Food Facts...</Text>
+                  </View>
+                )}
+              </View>
               <Text style={styles.fieldHint}>
                 {t("profile.customDerivativesHint")}
               </Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, styles.derivativesInput]}
                 placeholder={t("profile.customDerivativesPlaceholder")}
                 placeholderTextColor={colors.textMuted}
                 value={derivativesText}
-                onChangeText={setDerivativesText}
+                onChangeText={(value) => {
+                  userEditedDerivativesRef.current = value.trim().length > 0;
+                  setDerivativesText(value);
+                }}
+                multiline={true}
+                numberOfLines={2}
+                textAlignVertical="top"
                 autoCapitalize="none"
                 returnKeyType="next"
                 onFocus={() => {
@@ -279,13 +359,17 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
             <TouchableOpacity
               style={[
                 styles.saveBtn,
-                !name.trim() && styles.saveBtnDisabled,
+                (!name.trim() || isSaving) && styles.saveBtnDisabled,
               ]}
-              onPress={handleSave}
-              disabled={!name.trim()}
+              onPress={() => void handleSave()}
+              disabled={!name.trim() || isSaving}
               activeOpacity={0.8}
             >
-              <Text style={styles.saveBtnText}>{t("common.save")}</Text>
+              {isSaving ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Text style={styles.saveBtnText}>{t("common.save")}</Text>
+              )}
             </TouchableOpacity>
           </View>
         </View>
@@ -417,6 +501,25 @@ const styles = StyleSheet.create({
     backgroundColor: "#F8FAFC",
     color: colors.textPrimary,
     fontSize: 14,
+  },
+  derivativesHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  fetchingBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  fetchingText: {
+    fontSize: 11,
+    color: colors.primary,
+    fontWeight: "600",
+  },
+  derivativesInput: {
+    minHeight: 58,
   },
   textArea: {
     minHeight: 70,

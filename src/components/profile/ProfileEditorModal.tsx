@@ -234,13 +234,6 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
         ? t("profile.editMember")
         : t("profile.addMember");
 
-  const headerSubtitle =
-    mode === "profile"
-      ? isEditingMember
-        ? t("profile.editMemberSubtitle")
-        : t("profile.addMemberSubtitle")
-      : null;
-
   const isFloating = keyboardHeight > 0;
   const modalMaxHeight = isFloating
     ? Math.max(280, windowHeight - keyboardHeight - 40)
@@ -277,13 +270,9 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
             isFloating && styles.cardFloating,
           ]}
         >
-          {/* Header */}
           <View style={styles.header}>
             <View style={styles.headerTextWrap}>
               <Text style={styles.headerTitle}>{headerTitle}</Text>
-              {headerSubtitle ? (
-                <Text style={styles.headerSubtitle}>{headerSubtitle}</Text>
-              ) : null}
             </View>
             <TouchableOpacity
               onPress={handleClose}
@@ -461,15 +450,11 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
                       {t("profile.chooseAvatar")}
                     </Text>
                     <Text style={styles.selectedAvatarPreview}>
-                      {t("profile.customIconSelected")}:{" "}
                       {hasCustomAvatar
                         ? selectedAvatar
                         : t("profile.avatarDefault")}
                     </Text>
                   </View>
-                  <Text style={styles.fieldHint}>
-                    {t("profile.chooseAvatarHint")}
-                  </Text>
                   <View style={styles.avatarGrid}>
                     {PRESET_AVATARS.map((avatarOption) => {
                       const isSelected = selectedAvatar === avatarOption;

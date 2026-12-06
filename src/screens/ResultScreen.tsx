@@ -190,9 +190,11 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                               &ldquo;{item.matchedWord}&rdquo;
                             </Text>
                             <Text style={styles.offendingType}>
-                              {item.isDerivative
-                                ? `Turunan tersembunyi (${item.allergenName})`
-                                : `Alergen utama (${item.allergenName})`}
+                              {item.isPrecautionary
+                                ? `Jejak kontaminasi (${item.allergenName})`
+                                : item.isDerivative
+                                  ? `Turunan tersembunyi (${item.allergenName})`
+                                  : `Alergen utama (${item.allergenName})`}
                             </Text>
                           </View>
                         </View>

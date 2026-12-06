@@ -38,6 +38,8 @@ export interface HighlightToken {
 export interface AllergenAnalysisResult {
   overallRisk: RiskLevel;
   rawText: string;
+  ingredientsText?: string;
+  precautionaryText?: string;
   matchedAllergens: MatchedAllergen[];
   safeIngredients: string[];
   highlightedTokens: HighlightToken[];

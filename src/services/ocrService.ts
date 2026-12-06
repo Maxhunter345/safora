@@ -1,17 +1,24 @@
-// OCR service for text extraction from food packaging labels.
 import TextRecognition from "@react-native-ml-kit/text-recognition";
 import { NativeModules, Platform } from "react-native";
 import { extractIngredientText } from "./ingredientText";
+import { cropImageToRect, CropRect } from "./imageCrop";
 
 export interface OCRTextResult {
   rawText: string;
+  ingredientsText: string;
+  precautionaryText: string;
   fullText: string;
   hasIngredientHeading: boolean;
+  wasCropped: boolean;
   blocks: {
     text: string;
     boundingBox?: { x: number; y: number; width: number; height: number };
   }[];
   processingTimeMs: number;
+}
+
+export interface RecognizeImageOptions {
+  cropRect?: CropRect | null;
 }
 
 /** Sample labels remain available only for the manual-input development presets. */
@@ -38,9 +45,9 @@ export const OCR_TEST_PRESETS = [
   },
 ];
 
-/** Run Google ML Kit Text Recognition on the captured photo, entirely on device. */
 export async function recognizeTextFromImage(
   imageUri: string,
+  options?: RecognizeImageOptions,
 ): Promise<OCRTextResult> {
   if (!imageUri || Platform.OS === "web") {
     throw new Error(
@@ -53,14 +60,30 @@ export async function recognizeTextFromImage(
   }
 
   const startedAt = Date.now();
-  const recognized = await TextRecognition.recognize(imageUri);
+  let targetUri = imageUri;
+  let wasCropped = false;
+
+  if (options?.cropRect) {
+    try {
+      targetUri = await cropImageToRect(imageUri, options.cropRect);
+      wasCropped = true;
+    } catch (cropError) {
+      // Fall back to the full frame so OCR still works if device EXIF dimensions mismatch.
+      console.warn("[OCR] Reticle crop failed, falling back to full photo", cropError);
+    }
+  }
+
+  const recognized = await TextRecognition.recognize(targetUri);
   const fullText = recognized.text.trim();
   const extraction = extractIngredientText(fullText);
 
   return {
     rawText: extraction.text,
+    ingredientsText: extraction.ingredientsText,
+    precautionaryText: extraction.precautionaryText,
     fullText,
     hasIngredientHeading: extraction.hasHeading,
+    wasCropped,
     blocks: recognized.blocks.map((block) => ({
       text: block.text,
       boundingBox: block.frame

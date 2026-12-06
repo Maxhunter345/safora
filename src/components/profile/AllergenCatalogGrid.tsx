@@ -137,9 +137,6 @@ export const AllergenCatalogGrid: React.FC<AllergenCatalogGridProps> = ({
               <Text style={styles.customSectionTitle}>
                 {t("profile.customSectionTitle")}
               </Text>
-              <Text style={styles.customSectionSubtitle}>
-                {t("profile.customSectionSubtitle")}
-              </Text>
             </View>
 
             {customAllergens.map((ca) => {
@@ -223,9 +220,6 @@ export const AllergenCatalogGrid: React.FC<AllergenCatalogGridProps> = ({
             <View style={styles.addCustomTextWrap}>
               <Text style={styles.addCustomBtnTitle}>
                 {t("profile.addCustomBtnTitle")}
-              </Text>
-              <Text style={styles.addCustomBtnSubtitle}>
-                {t("profile.addCustomBtnSubtitle")}
               </Text>
             </View>
           </TouchableOpacity>
