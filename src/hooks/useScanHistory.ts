@@ -27,19 +27,25 @@ export function useScanHistory() {
         setLoading(false);
       }
     });
+
+    const unsubscribe = historyService.subscribe(() => {
+      if (isMounted) {
+        setHistory(historyService.getCached(currentUserId));
+      }
+    });
+
     return () => {
       isMounted = false;
+      unsubscribe();
     };
   }, [currentUserId]);
 
   const addRecord = useCallback(
     async (record: ScanHistoryRecord) => {
-      const recordWithUser: ScanHistoryRecord = {
+      await historyService.addRecord({
         ...record,
         userId: currentUserId,
-      };
-      await historyService.addRecord(recordWithUser);
-      setHistory((prev) => [recordWithUser, ...prev]);
+      });
     },
     [currentUserId]
   );
@@ -47,14 +53,12 @@ export function useScanHistory() {
   const deleteRecord = useCallback(
     async (id: string) => {
       await historyService.deleteRecord(id, currentUserId);
-      setHistory((prev) => prev.filter((item) => item.id !== id));
     },
     [currentUserId]
   );
 
   const clearAll = useCallback(async () => {
     await historyService.clearAll(currentUserId);
-    setHistory([]);
   }, [currentUserId]);
 
   return {

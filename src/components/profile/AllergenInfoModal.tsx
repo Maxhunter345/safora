@@ -9,14 +9,34 @@ import { AllergenDefinition } from "../../types/allergen";
 export interface AllergenInfoModalProps {
   allergen: AllergenDefinition | null;
   onClose: () => void;
+  onDelete?: (id: string) => void;
 }
 
 export const AllergenInfoModal: React.FC<AllergenInfoModalProps> = ({
   allergen,
   onClose,
+  onDelete,
 }) => {
   const { t } = useLanguage();
   if (!allergen) return null;
+
+  const isCustom =
+    allergen.id.startsWith("custom_") ||
+    allergen.category === "Kustom" ||
+    allergen.category === "Custom";
+  const descriptionKey = `allergen.${allergen.id}.description`;
+  const translatedDescription = t(descriptionKey);
+  const displayDescription = isCustom
+    ? allergen.description || t("allergen.defaultDescription")
+    : translatedDescription !== descriptionKey
+      ? translatedDescription
+      : allergen.description || t("allergen.defaultDescription");
+
+  const distinctDerivatives = (allergen.derivatives || []).filter(
+    (d) =>
+      d.trim().toLowerCase() !== allergen.name.trim().toLowerCase() &&
+      d.trim().toLowerCase() !== allergen.id.toLowerCase()
+  );
 
   return (
     <Modal
@@ -52,19 +72,16 @@ export const AllergenInfoModal: React.FC<AllergenInfoModalProps> = ({
           </View>
 
           <Text style={styles.description}>
-            {t(`allergen.${allergen.id}.description`) ===
-            `allergen.${allergen.id}.description`
-              ? allergen.description
-              : t(`allergen.${allergen.id}.description`)}
+            {displayDescription}
           </Text>
 
-          {allergen.derivatives && allergen.derivatives.length > 0 && (
+          {distinctDerivatives.length > 0 && (
             <View style={styles.derivativesSection}>
               <Text style={styles.derivativesLabel}>
                 {t("allergen.hiddenDerivatives")}
               </Text>
               <Text style={styles.derivativesText}>
-                {allergen.derivatives.join(", ")}
+                {distinctDerivatives.join(", ")}
               </Text>
             </View>
           )}
@@ -72,6 +89,21 @@ export const AllergenInfoModal: React.FC<AllergenInfoModalProps> = ({
           <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
             <Text style={styles.closeBtnText}>{t("allergen.understood")}</Text>
           </TouchableOpacity>
+
+          {isCustom && onDelete && (
+            <TouchableOpacity
+              style={styles.deleteBtn}
+              onPress={() => {
+                onDelete(allergen.id);
+                onClose();
+              }}
+            >
+              <Feather name="trash-2" size={15} color={colors.danger} />
+              <Text style={styles.deleteBtnText}>
+                {t("allergen.deleteCustom")}
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
     </Modal>
@@ -165,5 +197,18 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 14,
     fontWeight: "700",
+  },
+  deleteBtn: {
+    marginTop: spacing.md,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: spacing.sm,
+  },
+  deleteBtnText: {
+    color: colors.danger,
+    fontSize: 13,
+    fontWeight: "600",
   },
 });

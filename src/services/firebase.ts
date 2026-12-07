@@ -7,8 +7,9 @@ import {
   type Auth,
 } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
+
+import { secureAuthStorage } from './secureAuthStorage';
 
 const firebaseConfig = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
@@ -36,7 +37,7 @@ function createAuth(): Auth {
   try {
     if (typeof getReactNativePersistence === 'function') {
       return initializeAuth(app, {
-        persistence: getReactNativePersistence(AsyncStorage),
+        persistence: getReactNativePersistence(secureAuthStorage),
       });
     }
     return initializeAuth(app);

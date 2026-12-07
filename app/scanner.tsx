@@ -5,36 +5,61 @@ import { useRouter } from 'expo-router';
 import { ScannerScreen } from '@/src/screens/ScannerScreen';
 import { ResultScreen } from '@/src/screens/ResultScreen';
 import { useProfiles } from '@/src/hooks/useProfiles';
-import { analyzeAllergens } from '@/src/hooks/useAllergenMatch';
+import { analyzeAllergensForProfiles } from '@/src/hooks/useAllergenMatch';
 import { useScanHistory } from '@/src/hooks/useScanHistory';
+import { IngredientSections } from '@/src/services/ingredientText';
 import { AllergenAnalysisResult } from '@/src/types/allergen';
 
 export default function ScannerRouteScreen() {
   const router = useRouter();
-  const { account, activeProfile, activeAllergens } = useProfiles();
+  const { account, activeProfile, enabledProfiles } = useProfiles();
   const { addRecord } = useScanHistory();
   const [currentResult, setCurrentResult] = useState<AllergenAnalysisResult | null>(null);
+  const [scannedProductName, setScannedProductName] = useState<string>('');
 
-  const handleScanComplete = (text: string, source: 'CAMERA_OCR' | 'MANUAL_INPUT') => {
+  const activeNames =
+    enabledProfiles.length > 0
+      ? enabledProfiles.map((p) => p.name).join(', ')
+      : (activeProfile?.name || account.name || 'Semua Profil Nonaktif');
+
+  const customAllergenWords = enabledProfiles.flatMap((profile) =>
+    (profile.customAllergens || [])
+      .filter((ca) => ca.enabled !== false)
+      .flatMap((ca) => [ca.name, ...(ca.derivatives || [])])
+  );
+
+  const handleScanComplete = async (
+    text: string,
+    source: 'CAMERA_OCR' | 'MANUAL_INPUT',
+    sections?: IngredientSections
+  ) => {
     const result: AllergenAnalysisResult = {
-      ...analyzeAllergens(text, activeAllergens, activeProfile?.customAllergens ?? []),
+      ...analyzeAllergensForProfiles(text, enabledProfiles, sections),
       sourceType: source,
     };
-    setCurrentResult(result);
 
-    const cleanProductName = text
-      .replace(/^(?:komposisi|ingredients?|daftar\s+bahan|bahan[-\s]+bahan)\s*[:：\-\.]?\s*/i, '')
+    const firstLine = (sections?.ingredientsText || text).split('\n')[0] || '';
+    const cleanName = firstLine
+      .replace(/^(?:komposisi|ingredients?|daftar\s+bahan|bahan[-\s]*bahan)\s*[:：\-\.]?\s*/i, '')
       .replace(/^[•\-\*~|:\.\s]+/, '')
       .trim();
+    const productName = cleanName.length > 0 ? cleanName.slice(0, 36) : 'Produk Pemindaian';
 
-    void addRecord({
-      id: `scan-${Date.now()}`,
-      profileId: activeProfile?.id || 'default-profile',
-      profileName: activeProfile?.name || (account.name || 'Guest'),
-      productName: cleanProductName.slice(0, 32).trim() || 'Scanned Label',
-      timestamp: Date.now(),
-      result,
-    });
+    setScannedProductName(productName);
+    setCurrentResult(result);
+
+    try {
+      await addRecord({
+        id: `scan-${Date.now()}`,
+        profileId: activeProfile?.id || 'default-profile',
+        profileName: activeNames,
+        productName,
+        timestamp: Date.now(),
+        result,
+      });
+    } catch (e) {
+      console.warn('[Scanner] Failed to save history record', e);
+    }
   };
 
   if (currentResult) {
@@ -42,7 +67,8 @@ export default function ScannerRouteScreen() {
       <View style={styles.container}>
         <ResultScreen
           result={currentResult}
-          profileName={activeProfile?.name || (account.name || 'Guest')}
+          profileName={activeNames}
+          productName={scannedProductName}
           onGoBack={() => router.back()}
           onScanAnother={() => setCurrentResult(null)}
         />
@@ -55,6 +81,7 @@ export default function ScannerRouteScreen() {
       <ScannerScreen
         onClose={() => router.back()}
         onScanComplete={handleScanComplete}
+        customAllergenWords={customAllergenWords}
       />
     </View>
   );

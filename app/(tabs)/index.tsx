@@ -9,17 +9,22 @@ import { useAuth } from '@/src/hooks/useAuth';
 
 export default function HomeTabScreen() {
   const router = useRouter();
-  const { account, activeProfile } = useProfiles();
+  const { account, subProfiles } = useProfiles();
   const { user } = useAuth();
   const { history } = useScanHistory();
 
-  // Resolve user's actual name without generic "Guest" placeholder
+  const selfProfile =
+    subProfiles.find((p) => p.relationship === 'Self' || p.id === 'sub-self') ??
+    subProfiles[0];
+  const selfProfileName = selfProfile?.name?.replace(/\s*\(Self\)$/i, '').trim();
+
+  // Resolve account/primary user name without picking an unrelated or disabled family profile
   const displayName =
     account.name?.trim() ||
-    activeProfile?.name?.trim() ||
     user?.displayName?.trim() ||
+    selfProfileName ||
     (user?.email ? user.email.split('@')[0] : '') ||
-    'Almer';
+    'Pengguna';
 
   return (
     <View style={styles.container}>

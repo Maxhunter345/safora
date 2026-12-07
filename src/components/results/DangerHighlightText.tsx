@@ -19,9 +19,11 @@ export const DangerHighlightText: React.FC<DangerHighlightTextProps> = ({
 
   if (!tokens || tokens.length === 0) {
     return (
-      <Text style={styles.normalText}>
-        {translateIngredientsLabel(rawText)}
-      </Text>
+      <View style={styles.container}>
+        <Text style={styles.normalText}>
+          {translateIngredientsLabel(rawText)}
+        </Text>
+      </View>
     );
   }
 
@@ -32,8 +34,7 @@ export const DangerHighlightText: React.FC<DangerHighlightTextProps> = ({
           if (token.isDangerous) {
             return (
               <Text key={`token-${index}`} style={styles.dangerHighlight}>
-                {" "}
-                {translateIngredientsLabel(token.text)}{" "}
+                {" "}{translateIngredientsLabel(token.text)}{" "}
               </Text>
             );
           }
@@ -41,8 +42,7 @@ export const DangerHighlightText: React.FC<DangerHighlightTextProps> = ({
           if (token.isWarning) {
             return (
               <Text key={`token-${index}`} style={styles.warningHighlight}>
-                {" "}
-                {translateIngredientsLabel(token.text)}{" "}
+                {" "}{translateIngredientsLabel(token.text)}{" "}
               </Text>
             );
           }
@@ -60,39 +60,38 @@ export const DangerHighlightText: React.FC<DangerHighlightTextProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: colors.surface,
-    padding: spacing.lg,
-    borderRadius: radii.lg,
+    backgroundColor: "#F8FAFC",
+    padding: spacing.md,
+    borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.border,
-    lineHeight: 24,
+    borderColor: "#E2E8F0",
   },
   paragraph: {
-    fontSize: 14,
-    lineHeight: 24,
+    fontSize: 13.5,
+    lineHeight: 22,
     color: colors.textPrimary,
   },
   normalText: {
-    ...typography.body,
+    fontSize: 13.5,
+    lineHeight: 22,
     color: colors.textPrimary,
-    lineHeight: 24,
   },
   dangerHighlight: {
-    backgroundColor: colors.danger,
-    color: "#FFFFFF",
-    fontWeight: "800",
-    borderRadius: 4,
-    overflow: "hidden",
-    paddingHorizontal: 4,
-  },
-  warningHighlight: {
-    backgroundColor: colors.warningLight,
-    color: colors.warningDark,
+    backgroundColor: "#FEE2E2",
+    color: "#991B1B",
     fontWeight: "700",
     borderRadius: 4,
     overflow: "hidden",
-    paddingHorizontal: 4,
     borderWidth: 1,
-    borderColor: colors.warningBorder,
+    borderColor: "#FECACA",
+  },
+  warningHighlight: {
+    backgroundColor: "#FEF3C7",
+    color: "#92400E",
+    fontWeight: "700",
+    borderRadius: 4,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#FDE68A",
   },
 });

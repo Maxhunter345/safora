@@ -1,12 +1,33 @@
 import { ScanHistoryRecord } from '../types/history';
 import { historyRepository } from '../repositories';
 
+type HistoryListener = () => void;
+const listeners = new Set<HistoryListener>();
+
 /**
  * Service facade for Scan History operations.
  * Implements Repository Pattern delegation (Week 02: Architecture & Design Patterns).
- * Scoped uniquely per user / profile for true multi-user data separation.
+ * Keeps 100% backward-compatibility with all screens, hooks, and services.
+ * Features pub/sub event broadcasting so all components stay in sync across the app.
  */
 export const historyService = {
+  subscribe(listener: HistoryListener): () => void {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  },
+
+  notify() {
+    listeners.forEach((fn) => {
+      try {
+        fn();
+      } catch (err) {
+        console.warn('[historyService] Listener error', err);
+      }
+    });
+  },
+
   getCached(userId?: string): ScanHistoryRecord[] {
     return historyRepository.getCached(userId);
   },
@@ -16,14 +37,17 @@ export const historyService = {
   },
 
   async addRecord(record: ScanHistoryRecord): Promise<void> {
-    return historyRepository.addRecord(record);
+    await historyRepository.addRecord(record);
+    this.notify();
   },
 
   async deleteRecord(id: string, userId?: string): Promise<void> {
-    return historyRepository.deleteRecord(id, userId);
+    await historyRepository.deleteRecord(id, userId);
+    this.notify();
   },
 
   async clearAll(userId?: string): Promise<void> {
-    return historyRepository.clearAll(userId);
+    await historyRepository.clearAll(userId);
+    this.notify();
   },
 };

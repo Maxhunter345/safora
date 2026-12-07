@@ -1,8 +1,7 @@
+import axios from 'axios';
+import { isDeviceOnline, isOfflineError, OfflineError, withRetry } from './retry';
 import { translateDynamicText } from './translationService';
 // Open Food Facts API service for barcode product and allergen lookups.
-
-
-import axios from 'axios';
 
 export interface OpenFoodFactsProduct {
   barcode: string;
@@ -29,7 +28,10 @@ const openFoodFactsClient = axios.create({
  */
 export async function fetchProductByBarcode(barcode: string): Promise<OpenFoodFactsProduct | null> {
   try {
-    const response = await openFoodFactsClient.get(`/product/${encodeURIComponent(barcode)}.json`);
+    const response = await withRetry(
+      () => openFoodFactsClient.get(`/product/${encodeURIComponent(barcode)}.json`),
+      { retries: 2, baseDelayMs: 500 }
+    );
     const product = response.data?.product;
 
     if (!product) return null;
@@ -64,50 +66,131 @@ export function matchOpenFoodFactsTaxonomy(
   });
 }
 
-/**
- * Fetches ingredients synonyms/derivatives from Open Food Facts Suggest API
- * to be used as derivatives for a custom allergen.
- */
+function sanitizeOffSuggestion(raw: string): string | null {
+  const cleaned = raw
+    .replace(/^[a-z]{2}:/i, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
 
-export async function fetchCustomAllergenDerivatives(term: string): Promise<string[]> {
+  if (cleaned.length < 2 || cleaned.length > 36) return null;
+  if (cleaned.split(/\s+/).length > 4) return null;
+  return cleaned;
+}
+
+function collectCleanSuggestions(items: string[], limit: number): string[] {
+  const result: string[] = [];
+  const seen = new Set<string>();
+
+  for (const item of items) {
+    if (typeof item !== 'string') continue;
+    const clean = sanitizeOffSuggestion(item);
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    result.push(clean);
+    if (result.length >= limit) break;
+  }
+
+  return result;
+}
+
+export interface FetchDerivativesOptions {
+  throwOnError?: boolean;
+}
+
+export async function fetchCustomAllergenDerivatives(
+  term: string,
+  options: FetchDerivativesOptions = {}
+): Promise<string[]> {
+  const trimmed = term.trim();
+  if (!trimmed) return [];
+
   try {
-    // 1. Translate term to English and Indonesian to ensure bilingual coverage
+    const online = await isDeviceOnline();
+    if (!online) {
+      throw new OfflineError();
+    }
+
     const [enTranslation, idTranslation] = await Promise.all([
-      translateDynamicText(term, 'en'),
-      translateDynamicText(term, 'id')
+      translateDynamicText(trimmed, 'en').catch(() => trimmed),
+      translateDynamicText(trimmed, 'id').catch(() => trimmed),
     ]);
 
-    // Unique search terms
-    const searchTerms = Array.from(new Set([term, enTranslation, idTranslation]))
-      .map(t => t.trim())
-      .filter(t => t.length > 0);
+    const enTerms = Array.from(
+      new Set([enTranslation, trimmed].map((item) => item.trim()).filter(Boolean))
+    );
+    const idTerms = Array.from(
+      new Set([idTranslation, trimmed].map((item) => item.trim()).filter(Boolean))
+    );
 
-    let combined: string[] = [];
+    const requestConfig = {
+      timeout: 5000,
+      headers: { 'User-Agent': 'Safora-ReactNative/1.0' },
+    };
 
-    // 2. Execute OFF API queries for all search terms across both domains
-    const promises = searchTerms.flatMap(t => {
-      const encoded = encodeURIComponent(t);
-      return [
-        axios.get<string[]>(`https://world.openfoodfacts.org/cgi/suggest.pl?tagtype=ingredients&term=${encoded}`),
-        axios.get<string[]>(`https://id.openfoodfacts.org/cgi/suggest.pl?tagtype=ingredients&term=${encoded}`)
-      ];
-    });
+    const [idResults, enResults] = await Promise.all([
+      Promise.allSettled(
+        idTerms.map((query) =>
+          withRetry(
+            () =>
+              axios.get<string[]>(
+                `https://id.openfoodfacts.org/cgi/suggest.pl?tagtype=ingredients&term=${encodeURIComponent(query)}`,
+                requestConfig
+              ),
+            { retries: 2, baseDelayMs: 500 }
+          )
+        )
+      ),
+      Promise.allSettled(
+        enTerms.map((query) =>
+          withRetry(
+            () =>
+              axios.get<string[]>(
+                `https://world.openfoodfacts.org/cgi/suggest.pl?tagtype=ingredients&term=${encodeURIComponent(query)}`,
+                requestConfig
+              ),
+            { retries: 2, baseDelayMs: 500 }
+          )
+        )
+      ),
+    ]);
 
-    const results = await Promise.allSettled(promises);
+    const allResults = [...idResults, ...enResults];
+    const anySucceeded = allResults.some((res) => res.status === 'fulfilled');
+    if (!anySucceeded && allResults.length > 0) {
+      const firstRejection = allResults.find(
+        (res): res is PromiseRejectedResult => res.status === 'rejected'
+      );
+      throw firstRejection?.reason ?? new Error('Gagal memuat data dari Open Food Facts.');
+    }
 
-    for (const res of results) {
+    const rawIdSuggestions: string[] = [];
+    for (const res of idResults) {
       if (res.status === 'fulfilled' && Array.isArray(res.value.data)) {
-        combined = [...combined, ...res.value.data];
+        rawIdSuggestions.push(...res.value.data);
       }
     }
-    
-    // Return unique, lowercased derivatives, filtering out very short strings
-    const uniqueDerivatives = Array.from(new Set(combined.map(d => d.toLowerCase().trim())));
-    return uniqueDerivatives.filter(d => d.length > 2);
-    
+
+    const rawEnSuggestions: string[] = [];
+    for (const res of enResults) {
+      if (res.status === 'fulfilled' && Array.isArray(res.value.data)) {
+        rawEnSuggestions.push(...res.value.data);
+      }
+    }
+
+    const baseTerms = collectCleanSuggestions([trimmed, idTranslation, enTranslation], 3);
+    const idSuggestions = collectCleanSuggestions(rawIdSuggestions, 10);
+    const enSuggestions = collectCleanSuggestions(rawEnSuggestions, 10);
+
+    return Array.from(new Set([...baseTerms, ...idSuggestions, ...enSuggestions]));
   } catch (error) {
-    console.error('[OpenFoodFacts] Failed to fetch derivatives for custom allergen:', error);
-    return [];
+    if (!isOfflineError(error)) {
+      console.warn('[OpenFoodFacts] Failed to fetch derivatives for custom allergen:', error);
+    }
+    if (options.throwOnError) {
+      throw error;
+    }
+    return [trimmed.toLowerCase()];
   }
 }
 

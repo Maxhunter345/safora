@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
 import { AuthFormField } from '../components/auth/AuthFormField';
 import { AuthScreenShell, authStyles } from '../components/auth/AuthScreenShell';
+import { colors } from '../constants/theme';
 import { useAuth } from '../hooks/useAuth';
 
 export function ForgotPasswordScreen() {
   const router = useRouter();
-  const { resetPassword, error, clearError, isLoading } = useAuth();
+  const { resetPassword, error, isRetryableError, clearError, isLoading } = useAuth();
   const [email, setEmail] = useState('');
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -20,7 +22,7 @@ export function ForgotPasswordScreen() {
     setSuccessMessage(null);
     try {
       await resetPassword(email.trim());
-      setSuccessMessage('Link reset password sudah dikirim. Cek email kamu.');
+      setSuccessMessage('Tautan reset kata sandi telah dikirim ke email kamu.');
     } catch {
       // Mapped in useAuth.
     }
@@ -28,23 +30,30 @@ export function ForgotPasswordScreen() {
 
   return (
     <AuthScreenShell
-      title="Forgot Password"
-      heading="Reset Password"
-      subtitle="Enter your email address and we'll send you a link to reset your password."
+      title="Lupa Sandi"
+      heading="Atur Ulang Sandi"
+      subtitle="Masukkan alamat email terdaftar untuk menerima tautan pembuatan kata sandi baru."
       footer={
         <View style={authStyles.linkRow}>
-          <Text style={authStyles.linkMuted}>Remember your password?</Text>
-          <TouchableOpacity onPress={() => router.replace('/login')}>
-            <Text style={authStyles.linkBold}>Log In</Text>
+          <Text style={authStyles.linkMuted}>Sudah ingat kata sandi?</Text>
+          <TouchableOpacity
+            onPress={() => router.replace('/login')}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Kembali ke halaman masuk"
+          >
+            <Text style={authStyles.linkBold}>Kembali Masuk</Text>
           </TouchableOpacity>
         </View>
       }
     >
       <AuthFormField
-        label="Email Address"
-        placeholder="e.g. murni@gmail.com"
+        label="Alamat Email"
+        placeholder="nama@email.com"
+        iconLeft="mail"
         autoCapitalize="none"
         keyboardType="email-address"
+        autoComplete="email"
         value={email}
         onChangeText={(value) => {
           clearError();
@@ -53,17 +62,44 @@ export function ForgotPasswordScreen() {
         }}
       />
 
-      {error ? <Text style={authStyles.errorText}>{error}</Text> : null}
-      {successMessage ? <Text style={authStyles.successText}>{successMessage}</Text> : null}
+      {error ? (
+        <View style={authStyles.alertContainer}>
+          <Feather name="alert-circle" size={18} color={colors.danger} />
+          <Text style={authStyles.errorText}>{error}</Text>
+          {isRetryableError && canSubmit ? (
+            <TouchableOpacity
+              style={authStyles.retryButton}
+              onPress={() => void handleReset()}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Coba Lagi"
+            >
+              <Text style={authStyles.retryButtonText}>Coba Lagi</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      ) : null}
+
+      {successMessage ? (
+        <View style={[authStyles.alertContainer, authStyles.alertContainerSuccess]}>
+          <Feather name="check-circle" size={18} color={colors.safeDark} />
+          <Text style={authStyles.successText}>{successMessage}</Text>
+        </View>
+      ) : null}
 
       <TouchableOpacity
         style={[authStyles.primaryButton, !canSubmit && authStyles.primaryButtonDisabled]}
         onPress={handleReset}
         disabled={!canSubmit}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel="Kirim Tautan Pemulihan"
       >
-        <Text style={authStyles.primaryButtonText}>
-          {isLoading ? 'Sending...' : 'Send Reset Link'}
-        </Text>
+        {isLoading ? (
+          <ActivityIndicator color="#FFFFFF" size="small" />
+        ) : (
+          <Text style={authStyles.primaryButtonText}>Kirim Tautan Pemulihan</Text>
+        )}
       </TouchableOpacity>
     </AuthScreenShell>
   );

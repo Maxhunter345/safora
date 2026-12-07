@@ -1,95 +1,229 @@
-/**
- * Isolate the ingredient panel from the other text on a food package.
- * Cleans OCR glare artifacts and isolates true food ingredient statements.
- */
+const HEADING_CORE =
+  '(?:ingredients?|komposisi|daftar\\s+bahan|bahan[-\\s]*bahan)(?:\\s*(?:\\/|\\||and|dan)\\s*(?:ingredients?|komposisi|daftar\\s+bahan|bahan[-\\s]*bahan))*';
+const INGREDIENT_HEADING_START = new RegExp(`^\\s*${HEADING_CORE}\\s*[:：\\-\\.]?\\s*`, 'i');
+const INGREDIENT_HEADING_INLINE = new RegExp(`\\b${HEADING_CORE}\\s*[:：\\-]\\s*`, 'i');
+const DIRECT_ALLERGEN_STATEMENT =
+  /^\s*(?:contains|allergens?|mengandung|informasi\s+alergen|peringatan\s+alergen|alergen)\b(?![\s]+(?:jejak|traces?))/i;
+const PRECAUTIONARY_START =
+  /\b(?:may\s+(?:also\s+)?contain(?:\s+traces?\s+of)?|(?:contains|mengandung)\s+(?:traces?\s+of|jejak)|(?:dapat|mungkin|kemungkinan|bisa)(?:\s+(?:saja|juga))?\s+mengandung|(?:produced|processed|manufactured|made|packed)\s+(?:in|on)\s+(?:a\s+)?(?:shared\s+)?(?:facility|equipment|lines?)|(?:diproduksi|diproses|diolah)\s+(?:menggunakan|pada|di)\s+(?:peralatan|fasilitas)|menggunakan\s+(?:peralatan|fasilitas)\s+yang\s+sama|shared\s+(?:equipment|lines)|traces?\s+of|jejak\s+alergen)\b/i;
+const NEXT_SECTION =
+  /^\s*(?:nutrition(?:al)?(?:\s+(?:facts|information|value))?|informasi\s+nilai\s+gizi|fakta\s+nutrisi|serving\s+size|takaran\s+saji|storage|cara\s+penyimpanan|petunjuk\s+penyimpanan|simpan\s+di\s+tempat|manufactured\s+by|diproduksi\s+oleh|distributed\s+by|didistribusikan\s+oleh|diimpor\s+oleh|imported\s+by|berat\s+bersih|net\s*(?:wt|weight)?|netto|isi\s+bersih|best\s+before|baik\s+digunakan\s+sebelum|expired?|kedaluwarsa|bpom(?:\s+ri)?|p-?irt|kode\s+produksi|mfg|batch(?:\s+no)?|(?:saran|petunjuk)\s+penyajian|layanan\s+konsumen|consumer\s+service)\b/i;
 
-export const INGREDIENT_HEADING_REGEX =
-  /(?:^|[\r\n•\-\*\s])(?:ingredients?|komposisi|daftar\s+bahan|bahan[-\s]+bahan)(?:\s*(?:\/|\(|\)|and|dan)\s*(?:ingredients?|komposisi|bahan[-\s]+bahan))*\s*[:：\-\.]?\s*/i;
+export interface IngredientSections {
+  ingredientsText: string;
+  precautionaryText: string;
+}
 
-export const ALLERGEN_STATEMENT_REGEX =
-  /(?:^|[\r\n•\-\*\s])(?:contains|may\s+contain|allergens?|mengandung|dapat\s+mengandung|informasi\s+alergen|peringatan\s+alergen)\b/i;
-
-export const NEXT_SECTION_REGEX =
-  /(?:^|[\r\n•\-\*\s])(?:nutrition(?:al)?(?:\s+(?:facts|information|value))?|informasi\s+nilai\s+gizi|fakta\s+nutrisi|serving\s+size|takaran\s+saji|storage|cara\s+penyimpanan|petunjuk\s+penyimpanan|manufactured\s+by|diproduksi\s+oleh|diimpor\s+oleh|imported\s+by|distributed\s+by|didistribusikan\s+oleh|berat\s+bersih|net\s*(?:wt|weight)?|netto|isi\s+bersih|best\s+before|baik\s+digunakan\s+sebelum|expired?|kedaluwarsa|kode\s+produksi|mfg|batch(?:\s+no)?|bpom\s*(?:ri)?|p-?irt|layanan\s+konsumen|consumer\s+service)\b/i;
-
-export interface IngredientExtraction {
+export interface IngredientExtraction extends IngredientSections {
   text: string;
   hasHeading: boolean;
 }
 
-/**
- * Remove camera OCR artifacts, noise symbols, glare residue, and non-ingredient metadata.
- */
 export function sanitizeOcrNoise(text: string): string {
   if (!text) return '';
 
   return text
-    // 1. Remove weird symbols produced by foil folds / glare / bullet points
-    .replace(/[|~•°®™✓√§©*^#`\\]/g, ' ')
-    // 2. Remove standard packaging registration codes (e.g. BPOM RI MD 12345678, P-IRT 12345)
-    .replace(/\b(?:BPOM\s*(?:RI)?(?:\s*(?:MD|ML))?|P-?IRT|SNI)\s*[:\.]?\s*[0-9\-\s]{5,}\b/gi, ' ')
-    // 3. Remove standalone barcode strings / long serial digits (8+ digits)
+    .replace(/[~•°®™✓√§©*^#`\\]/g, ' ')
+    .replace(/(^|\s)\|+|\|+(?=\s|$)/g, '$1 ')
+    .replace(/\b(?:BPOM\s*(?:RI)?(?:\s*(?:MD|ML))?|P-?IRT|SNI)\s*[:.]?\s*[0-9\-\s]{5,}\b/gi, ' ')
     .replace(/\b\d{8,}\b/g, ' ')
-    // 4. Remove isolated single-consonant artifacts (e.g., ' l ', ' c ', ' k ', ' x ') caused by glare
-    .replace(/(^|\s)[b-df-hj-np-tv-zB-DF-HJ-NP-TV-Z](\s|$)/g, '$1 $2')
-    // 5. Clean up multiple punctuation marks (e.g., ",,", "..", "::")
+    .replace(/(^|\s)[b-df-hj-np-tv-z](?=\s|$)/g, '$1')
     .replace(/[,;]{2,}/g, ', ')
     .replace(/\.{2,}/g, '. ')
     .replace(/\s+([,.:;?!])/g, '$1')
-    // 6. Normalize whitespace
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-export function extractIngredientText(ocrText: string): IngredientExtraction {
-  if (!ocrText || !ocrText.trim()) {
-    return { text: '', hasHeading: false };
-  }
-
-  const lines = ocrText
+function normalizeOcrLines(ocrText: string): string[] {
+  return ocrText
+    .replace(/([a-zA-Z])-\r?\n\s*([a-zA-Z])/g, '$1$2')
     .split(/\r?\n/)
     .map((line) => line.replace(/\s+/g, ' ').trim())
     .filter(Boolean);
+}
 
-  const headingIndex = lines.findIndex((line) => INGREDIENT_HEADING_REGEX.test(line));
+function normalizeHeadingProbe(line: string): string {
+  return line
+    .replace(/0/g, 'o')
+    .replace(/1/g, 'i')
+    .replace(/5/g, 's');
+}
 
-  if (headingIndex < 0) {
-    // If no heading was found, cut off trailing metadata sections if present
-    const cleanLines: string[] = [];
-    for (const line of lines) {
-      if (NEXT_SECTION_REGEX.test(line)) break;
-      cleanLines.push(line);
+function findHeadingMatch(lines: string[]): { index: number; remainder: string } | null {
+  for (let i = 0; i < lines.length; i += 1) {
+    const startMatch = INGREDIENT_HEADING_START.exec(normalizeHeadingProbe(lines[i]));
+    if (startMatch) {
+      return { index: i, remainder: lines[i].slice(startMatch[0].length).trim() };
     }
-    const fallback = cleanLines.length > 0 ? cleanLines.join(' ') : lines.join(' ');
+  }
+  for (let i = 0; i < lines.length; i += 1) {
+    const inlineMatch = INGREDIENT_HEADING_INLINE.exec(normalizeHeadingProbe(lines[i]));
+    if (inlineMatch) {
+      return {
+        index: i,
+        remainder: lines[i].slice(inlineMatch.index + inlineMatch[0].length).trim(),
+      };
+    }
+  }
+  return null;
+}
+
+function collectMultilineStatement(lines: string[], startIndex: number): { statement: string; endIndex: number } {
+  const parts = [lines[startIndex]];
+  let endIndex = startIndex;
+
+  while (endIndex + 1 < lines.length && parts.length < 4) {
+    if (/[.!?]$/.test(parts[parts.length - 1])) break;
+    const nextLine = lines[endIndex + 1];
+    if (
+      NEXT_SECTION.test(nextLine) ||
+      INGREDIENT_HEADING_START.test(nextLine) ||
+      DIRECT_ALLERGEN_STATEMENT.test(nextLine) ||
+      PRECAUTIONARY_START.test(nextLine)
+    ) {
+      break;
+    }
+    endIndex += 1;
+    parts.push(nextLine);
+  }
+
+  return { statement: parts.join(' ').trim(), endIndex };
+}
+
+export function splitIngredientSections(text: string): IngredientSections {
+  const normalized = text.replace(/\s+/g, ' ').trim();
+  if (!normalized) {
+    return { ingredientsText: '', precautionaryText: '' };
+  }
+
+  const sentences = normalized.split(/(?<=[.!?])\s+/);
+  const ingredientParts: string[] = [];
+  const precautionaryParts: string[] = [];
+
+  for (const sentence of sentences) {
+    const match = PRECAUTIONARY_START.exec(sentence);
+    if (!match) {
+      ingredientParts.push(sentence);
+      continue;
+    }
+    const before = sentence.slice(0, match.index).replace(/[,;:\s-]+$/, '').trim();
+    const after = sentence.slice(match.index).trim();
+    if (before) ingredientParts.push(before);
+    if (after) precautionaryParts.push(after);
+  }
+
+  return {
+    ingredientsText: ingredientParts.join(' ').trim(),
+    precautionaryText: precautionaryParts.join(' ').trim(),
+  };
+}
+
+function pushUnique(target: string[], value: string) {
+  const trimmed = value.trim();
+  if (trimmed && !target.includes(trimmed)) {
+    target.push(trimmed);
+  }
+}
+
+function collectTrailingAllergenStatements(
+  lines: string[],
+  startIndex: number,
+  ingredientParts: string[],
+  precautionaryParts: string[],
+) {
+  // Allergen statements can appear outside the ingredient panel, including after nutrition facts.
+  for (let index = startIndex; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (PRECAUTIONARY_START.test(line)) {
+      const { statement, endIndex } = collectMultilineStatement(lines, index);
+      const split = splitIngredientSections(statement);
+      pushUnique(ingredientParts, split.ingredientsText);
+      pushUnique(precautionaryParts, split.precautionaryText);
+      index = endIndex;
+    } else if (DIRECT_ALLERGEN_STATEMENT.test(line)) {
+      const { statement, endIndex } = collectMultilineStatement(lines, index);
+      pushUnique(ingredientParts, statement);
+      index = endIndex;
+    }
+  }
+}
+
+export function extractIngredientText(ocrText: string): IngredientExtraction {
+  if (!ocrText || !ocrText.trim()) {
     return {
-      text: sanitizeOcrNoise(fallback),
+      text: '',
+      ingredientsText: '',
+      precautionaryText: '',
       hasHeading: false,
     };
   }
 
-  const ingredients: string[] = [];
-  for (let index = headingIndex; index < lines.length; index += 1) {
-    const rawLine = lines[index];
-    const line = index === headingIndex
-      ? rawLine.replace(INGREDIENT_HEADING_REGEX, '').trim()
-      : rawLine;
+  const lines = normalizeOcrLines(ocrText);
+  const heading = findHeadingMatch(lines);
 
-    if (index > headingIndex && NEXT_SECTION_REGEX.test(line)) {
+  if (!heading) {
+    const fallbackLines: string[] = [];
+    let stopIndex = lines.length;
+    for (let i = 0; i < lines.length; i += 1) {
+      if (NEXT_SECTION.test(lines[i])) {
+        stopIndex = i;
+        break;
+      }
+      fallbackLines.push(lines[i]);
+    }
+
+    const baseText = (fallbackLines.length > 0 ? fallbackLines : lines).join(' ');
+    const splitBase = splitIngredientSections(baseText);
+    const ingredientParts: string[] = [];
+    const precautionaryParts: string[] = [];
+    pushUnique(ingredientParts, splitBase.ingredientsText);
+    pushUnique(precautionaryParts, splitBase.precautionaryText);
+
+    if (stopIndex < lines.length) {
+      collectTrailingAllergenStatements(lines, stopIndex + 1, ingredientParts, precautionaryParts);
+    }
+
+    const ingredientsText = sanitizeOcrNoise(ingredientParts.join(' '));
+    const precautionaryText = sanitizeOcrNoise(precautionaryParts.join(' '));
+    const combinedText = [ingredientsText, precautionaryText].filter(Boolean).join(' ').trim();
+
+    return {
+      text: combinedText,
+      ingredientsText,
+      precautionaryText,
+      hasHeading: false,
+    };
+  }
+
+  const mainLines: string[] = [];
+  let stopIndex = lines.length;
+
+  for (let index = heading.index; index < lines.length; index += 1) {
+    const line = index === heading.index ? heading.remainder : lines[index];
+    if (index > heading.index && NEXT_SECTION.test(line)) {
+      stopIndex = index;
       break;
     }
-    if (line) ingredients.push(line);
+    if (line) mainLines.push(line);
   }
 
-  // Warnings / Precautionary statements can be printed outside the ingredient panel
-  for (const line of lines.slice(headingIndex + 1)) {
-    if (ALLERGEN_STATEMENT_REGEX.test(line) && !ingredients.includes(line)) {
-      ingredients.push(line);
-    }
-  }
+  const mainSections = splitIngredientSections(mainLines.join(' '));
+  const ingredientParts: string[] = [];
+  const precautionaryParts: string[] = [];
+  pushUnique(ingredientParts, mainSections.ingredientsText);
+  pushUnique(precautionaryParts, mainSections.precautionaryText);
 
-  const combined = ingredients.join(' ').trim();
+  collectTrailingAllergenStatements(lines, stopIndex + 1, ingredientParts, precautionaryParts);
+
+  const ingredientsText = sanitizeOcrNoise(ingredientParts.join(' '));
+  const precautionaryText = sanitizeOcrNoise(precautionaryParts.join(' '));
+  const combinedText = [ingredientsText, precautionaryText].filter(Boolean).join(' ').trim();
+
   return {
-    text: sanitizeOcrNoise(combined),
+    text: combinedText,
+    ingredientsText,
+    precautionaryText,
     hasHeading: true,
   };
 }

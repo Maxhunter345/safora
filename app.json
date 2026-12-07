@@ -3,7 +3,7 @@
     "name": "Safora",
     "slug": "safora",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "safora",
     "userInterfaceStyle": "automatic",
@@ -57,7 +57,8 @@
             "deploymentTarget": "16.4"
           }
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,

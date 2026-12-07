@@ -1,6 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import React from "react";
 import {
+    Platform,
     ScrollView,
     StyleSheet,
     Text,
@@ -16,6 +17,7 @@ export interface SubProfileSelectorProps {
   profiles: SubProfile[];
   activeProfileId: string;
   onSelectProfile: (id: string) => void;
+  onToggleProfile?: (id: string) => void;
   onAddProfilePress?: () => void;
   onEditProfilePress?: (profile: SubProfile) => void;
 }
@@ -24,6 +26,7 @@ export const SubProfileSelector: React.FC<SubProfileSelectorProps> = ({
   profiles,
   activeProfileId,
   onSelectProfile,
+  onToggleProfile,
   onAddProfilePress,
   onEditProfilePress,
 }) => {
@@ -37,43 +40,100 @@ export const SubProfileSelector: React.FC<SubProfileSelectorProps> = ({
         contentContainerStyle={styles.scrollList}
       >
         {profiles.map((profile) => {
-          const isActive = profile.id === activeProfileId;
+          const isSelected = profile.id === activeProfileId;
+          const isEnabled = profile.enabled !== false;
+          const activeAllergenCount =
+            profile.allergens.length +
+            (profile.customAllergens?.filter((ca) => ca.enabled !== false).length || 0);
           return (
             <TouchableOpacity
               key={profile.id}
               onPress={() => onSelectProfile(profile.id)}
-              style={[styles.profileCard, isActive && styles.profileCardActive]}
+              activeOpacity={0.8}
+              style={[
+                styles.profileCard,
+                isSelected && styles.profileCardActive,
+                !isEnabled && styles.profileCardDisabled,
+              ]}
               accessibilityRole="button"
-              accessibilityState={{ selected: isActive }}
+              accessibilityState={{ selected: isSelected }}
             >
               <View style={styles.cardTopRow}>
-                <View style={styles.avatar}>
-                  <Feather name="user" size={20} color={colors.textPrimary} />
-                </View>
-                {isActive && onEditProfilePress ? (
-                  <TouchableOpacity
-                    onPress={() => onEditProfilePress(profile)}
-                    hitSlop={8}
-                    style={styles.editButton}
-                    accessibilityLabel={`Edit ${profile.name}`}
-                  >
+                <View style={[styles.avatar, !isEnabled && styles.avatarDisabled]}>
+                  {profile.avatar && profile.avatar !== "user" ? (
+                    <Text
+                      style={[
+                        styles.avatarEmoji,
+                        !isEnabled && styles.avatarEmojiDisabled,
+                      ]}
+                    >
+                      {profile.avatar}
+                    </Text>
+                  ) : (
                     <Feather
-                      name="edit-2"
-                      size={14}
-                      color={colors.textPrimary}
+                      name="user"
+                      size={18}
+                      color={isEnabled ? colors.textPrimary : colors.textMuted}
                     />
+                  )}
+                </View>
+                {onToggleProfile ? (
+                  <TouchableOpacity
+                    onPress={(e) => {
+                      e.stopPropagation?.();
+                      onToggleProfile(profile.id);
+                    }}
+                    activeOpacity={0.85}
+                    style={[
+                      styles.toggleTrack,
+                      {
+                        backgroundColor: isEnabled ? colors.primary : "#CBD5E1",
+                        justifyContent: isEnabled ? "flex-end" : "flex-start",
+                      },
+                    ]}
+                    hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                    accessibilityRole="switch"
+                    accessibilityState={{ checked: isEnabled }}
+                    accessibilityLabel={`${profile.name} (${isEnabled ? t("profile.active") : t("profile.inactive")})`}
+                  >
+                    <View style={styles.toggleThumb} />
                   </TouchableOpacity>
                 ) : null}
               </View>
-              <Text style={styles.profileName} numberOfLines={1}>
-                {profile.name}
-              </Text>
-              <Text style={styles.allergenCount}>
-                {profile.allergens.length}{" "}
-                {profile.allergens.length === 1
-                  ? t("profile.allergen")
-                  : t("profile.allergens")}
-              </Text>
+
+              <View style={styles.infoWrap}>
+                <View style={styles.nameRow}>
+                  <Text
+                    style={[styles.profileName, !isEnabled && styles.profileNameDisabled]}
+                    numberOfLines={1}
+                  >
+                    {profile.name}
+                  </Text>
+                  {onEditProfilePress && isSelected ? (
+                    <TouchableOpacity
+                      onPress={(e) => {
+                        e.stopPropagation?.();
+                        onEditProfilePress(profile);
+                      }}
+                      hitSlop={8}
+                      style={styles.editButton}
+                      accessibilityLabel={`Edit ${profile.name}`}
+                    >
+                      <Feather
+                        name="edit-2"
+                        size={12}
+                        color={colors.textSecondary}
+                      />
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+                <Text style={styles.allergenCount}>
+                  {activeAllergenCount}{" "}
+                  {activeAllergenCount === 1
+                    ? t("profile.allergen")
+                    : t("profile.allergens")}
+                </Text>
+              </View>
             </TouchableOpacity>
           );
         })}
@@ -121,34 +181,62 @@ const styles = StyleSheet.create({
   },
   scrollList: { gap: spacing.sm, paddingBottom: 3 },
   profileCard: {
-    width: 96,
-    minHeight: 92,
+    width: 104,
+    minHeight: 96,
     padding: spacing.sm,
     borderWidth: 1,
     borderColor: "#CBD5E1",
     borderRadius: radii.sm,
     backgroundColor: "#FFFFFF",
+    justifyContent: "space-between",
   },
   profileCardActive: { borderWidth: 2, borderColor: "#111827" },
+  profileCardDisabled: {
+    backgroundColor: "#F8FAFC",
+    borderColor: "#E2E8F0",
+  },
   cardTopRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 6,
+    marginBottom: 8,
   },
   avatar: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "#F1F5F9",
     borderWidth: 1,
     borderColor: "#D1D5DB",
   },
+  avatarDisabled: {
+    backgroundColor: "#F1F5F9",
+    borderColor: "#E2E8F0",
+  },
+  avatarEmoji: {
+    fontSize: 16,
+    lineHeight: 16,
+    textAlign: "center",
+    textAlignVertical: "center",
+    includeFontPadding: false,
+    transform: [{ translateY: Platform.OS === "web" ? -1.5 : -0.5 }],
+  },
+  avatarEmojiDisabled: {
+    opacity: 0.45,
+  },
+  infoWrap: {
+    marginTop: 2,
+  },
+  nameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 4,
+  },
   editButton: {
-    width: 26,
-    height: 26,
+    padding: 2,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -157,6 +245,10 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     fontWeight: "700",
     color: colors.textPrimary,
+    flexShrink: 1,
+  },
+  profileNameDisabled: {
+    color: "#64748B",
   },
   allergenCount: {
     fontSize: 10,
@@ -164,9 +256,28 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: 1,
   },
+  toggleTrack: {
+    width: 38,
+    height: 22,
+    borderRadius: 11,
+    padding: 2,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  toggleThumb: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: "#FFFFFF",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.18,
+    shadowRadius: 2,
+    elevation: 2,
+  },
   addCard: {
-    width: 72,
-    minHeight: 92,
+    width: 80,
+    minHeight: 96,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
@@ -175,11 +286,11 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
   },
   addIcon: {
-    width: 32,
-    height: 32,
+    width: 30,
+    height: 30,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 16,
+    borderRadius: 15,
     backgroundColor: "#F1F5F9",
     borderWidth: 1,
     borderColor: "#D1D5DB",
@@ -189,7 +300,7 @@ const styles = StyleSheet.create({
   addSubtitle: { fontSize: 10, color: colors.textSecondary },
   emptyPromptCard: {
     minWidth: 120,
-    minHeight: 92,
+    minHeight: 96,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1.5,

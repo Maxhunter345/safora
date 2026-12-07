@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { OfflineBanner } from '@/src/components/common/OfflineBanner';
 import { LanguageProvider } from '@/src/i18n/LanguageContext';
 import { AuthProvider, useAuth } from '@/src/hooks/useAuth';
 import { ProfileProvider } from '@/src/hooks/useProfiles';
@@ -34,15 +35,22 @@ function RootNavigation() {
       if (!inAuthGroup) {
         router.replace('/welcome');
       }
-    } else if (isAuthenticated || isGuest) {
-      if (inAuthGroup) {
+    } else if (isAuthenticated && !isGuest) {
+      // Allow reviewing /welcome without aggressive forced redirect to tabs
+      const shouldRedirectToTabs =
+        segments[0] === 'login' ||
+        segments[0] === 'register' ||
+        segments[0] === 'forgot-password' ||
+        segments[0] === 'auth';
+
+      if (shouldRedirectToTabs) {
         router.replace('/');
       }
     }
   }, [isAuthenticated, isGuest, isLoading, segments, router]);
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ headerShown: false, orientation: 'portrait_up' }}>
       <Stack.Screen name="welcome" options={{ headerShown: false }} />
       <Stack.Screen name="login" options={{ headerShown: false }} />
       <Stack.Screen name="register" options={{ headerShown: false }} />
@@ -54,6 +62,7 @@ function RootNavigation() {
           presentation: 'fullScreenModal',
           animation: 'slide_from_bottom',
           headerShown: false,
+          orientation: 'all',
         }}
       />
       <Stack.Screen name="settings" options={{ headerShown: false }} />
@@ -74,6 +83,7 @@ export default function RootLayout() {
             <AuthProvider>
               <ProfileProvider>
                 <RootNavigation />
+                <OfflineBanner />
                 <StatusBar style="auto" />
               </ProfileProvider>
             </AuthProvider>
