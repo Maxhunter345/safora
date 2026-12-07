@@ -28,12 +28,12 @@ export const historyService = {
     });
   },
 
-  getCached(): ScanHistoryRecord[] {
-    return historyRepository.getCached();
+  getCached(userId?: string): ScanHistoryRecord[] {
+    return historyRepository.getCached(userId);
   },
 
-  async getAll(): Promise<ScanHistoryRecord[]> {
-    return historyRepository.getAll();
+  async getAll(userId?: string): Promise<ScanHistoryRecord[]> {
+    return historyRepository.getAll(userId);
   },
 
   async addRecord(record: ScanHistoryRecord): Promise<void> {
@@ -41,13 +41,13 @@ export const historyService = {
     this.notify();
   },
 
-  async deleteRecord(id: string): Promise<void> {
-    await historyRepository.deleteRecord(id);
+  async deleteRecord(id: string, userId?: string): Promise<void> {
+    await historyRepository.deleteRecord(id, userId);
     this.notify();
   },
 
-  async clearAll(): Promise<void> {
-    await historyRepository.clearAll();
+  async clearAll(userId?: string): Promise<void> {
+    await historyRepository.clearAll(userId);
     this.notify();
   },
 };

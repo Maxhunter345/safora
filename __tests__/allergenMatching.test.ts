@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { analyzeAllergens } from '../src/hooks/useAllergenMatch';
-import { extractIngredientText, splitIngredientSections } from '../src/services/ingredientText';
+import { extractIngredientText, sanitizeOcrNoise, splitIngredientSections } from '../src/services/ingredientText';
 import { calculateReticleCropRect } from '../src/services/reticleCrop';
+import { correctOcrText } from '../src/services/symSpellCorrector';
 
 describe('Allergen Matching Engine (analyzeAllergens)', () => {
   test('returns SAFE and empty matches when input text is empty', () => {
@@ -142,6 +143,65 @@ describe('Allergen Matching Engine (analyzeAllergens)', () => {
     expect(standaloneResult.overallRisk).toBe('WARNING');
     expect(standaloneResult.matchedAllergens[0].allergenId).toBe('peanut');
   });
+
+  test('matches OCR optical confusions and typos after SymSpell correction without false-matching safe words', () => {
+    const ocrGlare =
+      'K0MP0SISI: rnilk, pean0t, glutan, vvheat, shelflsh, kacag tanah, tepungterigu, sweet, garam, gula, salt, kandang.';
+    const extraction = extractIngredientText(ocrGlare);
+    expect(extraction.hasHeading).toBe(true);
+
+    const corrected = correctOcrText(extraction.ingredientsText);
+    expect(corrected).toContain('milk');
+    expect(corrected).toContain('peanut');
+    expect(corrected).toContain('gluten');
+    expect(corrected).toContain('wheat');
+    expect(corrected).toContain('shellfish');
+    expect(corrected).toContain('kacang tanah');
+    expect(corrected).toContain('tepung terigu');
+    expect(corrected).toContain('sweet');
+    expect(corrected).toContain('kandang');
+
+    const result = analyzeAllergens(corrected, ['dairy', 'peanut', 'gluten', 'shellfish']);
+    expect(result.overallRisk).toBe('DANGER');
+    const ids = result.matchedAllergens.map((m) => m.allergenId);
+    expect(ids).toContain('dairy');
+    expect(ids).toContain('peanut');
+    expect(ids).toContain('gluten');
+    expect(ids).toContain('shellfish');
+    expect(result.safeIngredients).toContain('sweet');
+    expect(result.safeIngredients).toContain('garam');
+    expect(result.safeIngredients).toContain('gula');
+    expect(result.safeIngredients).toContain('salt');
+    expect(result.safeIngredients).toContain('kandang');
+  });
+
+  test('SymSpell preserves safe/unknown words, splits glued compounds, and supports custom allergen words', () => {
+    const corrected = correctOcrText(
+      'Tepung terlgu, 5usu bubuk, mi|k, kedelal, susububuk, kacangtanah, maltodekstrin, xylohexaose, kafe1n, espreso.',
+      ['kafein', 'espresso']
+    );
+    expect(corrected).toContain('terigu');
+    expect(corrected).toContain('susu bubuk');
+    expect(corrected).toContain('milk');
+    expect(corrected).toContain('kedelai');
+    expect(corrected).toContain('kacang tanah');
+    expect(corrected).toContain('maltodekstrin');
+    expect(corrected).toContain('xylohexaose');
+    expect(corrected).toContain('kafein');
+    expect(corrected).toContain('espresso');
+  });
+
+  test('filters packaging metadata and numeric measurements from safeIngredients', () => {
+    const text = 'Komposisi: Air, gula, 15%, 50g, BPOM RI MD 12345678, Netto 100g, garam.';
+    const result = analyzeAllergens(text, ['peanut']);
+    expect(result.overallRisk).toBe('SAFE');
+    expect(result.safeIngredients).toContain('Air');
+    expect(result.safeIngredients).toContain('gula');
+    expect(result.safeIngredients).toContain('garam');
+    expect(result.safeIngredients).not.toContain('15%');
+    expect(result.safeIngredients).not.toContain('50g');
+    expect(result.safeIngredients.some((item) => /bpom|netto/i.test(item))).toBe(false);
+  });
 });
 
 describe('OCR Text Extraction & Sanitization (extractIngredientText)', () => {
@@ -272,6 +332,29 @@ BPOM RI MD 123456
     expect(split.precautionaryText).toBe(
       'Diproduksi menggunakan peralatan yang juga memproses kacang.'
     );
+  });
+
+  test('sanitizes OCR glare symbols, registration codes, and barcodes while keeping Vitamin C', () => {
+    const dirty = '• Gula,, air | BPOM RI MD 234567890 ~ 8991234567890 c Vitamin C..';
+    const clean = sanitizeOcrNoise(dirty);
+    expect(clean).toContain('Gula');
+    expect(clean).toContain('Vitamin C');
+    expect(clean).not.toContain('BPOM');
+    expect(clean).not.toContain('8991234567890');
+    expect(clean).not.toContain('•');
+  });
+
+  test('handles combined bilingual heading and cuts metadata when heading is missing', () => {
+    const bilingual = 'Komposisi / Ingredients: Air, gula, garam.\nNetto: 250ml';
+    const result = extractIngredientText(bilingual);
+    expect(result.hasHeading).toBe(true);
+    expect(result.ingredientsText).toBe('Air, gula, garam.');
+
+    const noHeading = 'Singkong, minyak kelapa sawit, garam\nInformasi Nilai Gizi: 150 kkal\nDapat mengandung kacang.';
+    const fallback = extractIngredientText(noHeading);
+    expect(fallback.hasHeading).toBe(false);
+    expect(fallback.ingredientsText).toBe('Singkong, minyak kelapa sawit, garam');
+    expect(fallback.precautionaryText).toBe('Dapat mengandung kacang.');
   });
 });
 

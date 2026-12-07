@@ -34,9 +34,14 @@ export interface ScannerScreenProps {
     sections?: IngredientSections
   ) => void;
   onClose?: () => void;
+  customAllergenWords?: string[];
 }
 
-export const ScannerScreen: React.FC<ScannerScreenProps> = ({ onScanComplete, onClose }) => {
+export const ScannerScreen: React.FC<ScannerScreenProps> = ({
+  onScanComplete,
+  onClose,
+  customAllergenWords,
+}) => {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { t } = useLanguage();
@@ -133,7 +138,10 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({ onScanComplete, on
         });
       }
 
-      const result = await recognizeTextFromImage(photo.uri, { cropRect });
+      const result = await recognizeTextFromImage(photo.uri, {
+        cropRect,
+        extraDictionaryWords: customAllergenWords,
+      });
       const extractedSections: IngredientSections = {
         ingredientsText: result.ingredientsText,
         precautionaryText: result.precautionaryText,
@@ -143,6 +151,25 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({ onScanComplete, on
         Alert.alert(t('scanner.ocrErrorTitle'), t('scanner.noText'));
         return;
       }
+
+      const readableWords = result.rawText
+        .split(/\s+/)
+        .filter((word) => word.replace(/[^a-zA-Z0-9]/g, '').length > 1);
+      if (readableWords.length < 3) {
+        Alert.alert(
+          t('scanner.blurryTitle'),
+          t('scanner.blurryMessage'),
+          [
+            { text: t('scanner.retake'), style: 'cancel' },
+            {
+              text: t('scanner.analyzeAll'),
+              onPress: () => onScanComplete(result.rawText, 'CAMERA_OCR', extractedSections),
+            },
+          ]
+        );
+        return;
+      }
+
       if (!result.hasIngredientHeading) {
         Alert.alert(
           t('scanner.headingMissingTitle'),

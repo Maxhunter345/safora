@@ -22,6 +22,12 @@ export default function ScannerRouteScreen() {
       ? enabledProfiles.map((p) => p.name).join(', ')
       : (activeProfile?.name || account.name || 'Semua Profil Nonaktif');
 
+  const customAllergenWords = enabledProfiles.flatMap((profile) =>
+    (profile.customAllergens || [])
+      .filter((ca) => ca.enabled !== false)
+      .flatMap((ca) => [ca.name, ...(ca.derivatives || [])])
+  );
+
   const handleScanComplete = async (
     text: string,
     source: 'CAMERA_OCR' | 'MANUAL_INPUT',
@@ -34,8 +40,8 @@ export default function ScannerRouteScreen() {
 
     const firstLine = (sections?.ingredientsText || text).split('\n')[0] || '';
     const cleanName = firstLine
-      .replace(/^ingredients?:?/i, '')
-      .replace(/^komposisi:?/i, '')
+      .replace(/^(?:komposisi|ingredients?|daftar\s+bahan|bahan[-\s]*bahan)\s*[:：\-\.]?\s*/i, '')
+      .replace(/^[•\-\*~|:\.\s]+/, '')
       .trim();
     const productName = cleanName.length > 0 ? cleanName.slice(0, 36) : 'Produk Pemindaian';
 
@@ -75,6 +81,7 @@ export default function ScannerRouteScreen() {
       <ScannerScreen
         onClose={() => router.back()}
         onScanComplete={handleScanComplete}
+        customAllergenWords={customAllergenWords}
       />
     </View>
   );

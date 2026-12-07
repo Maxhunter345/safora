@@ -226,7 +226,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         keysToRemove.push('@safora_profiles_migrated_' + uid);
       }
       await AsyncStorage.multiRemove(keysToRemove).catch(() => {});
-      await historyService.clearAll().catch(() => {});
+      await historyService.clearAll(uid).catch(() => {});
       setAuthState({
         isAuthenticated: false,
         isGuest: false,

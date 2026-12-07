@@ -1,13 +1,13 @@
-const INGREDIENT_HEADING_START =
-  /^\s*(?:ingredients?|komposisi|daftar\s+bahan|bahan[-\s]*bahan)\s*[:：-]?\s*/i;
-const INGREDIENT_HEADING_INLINE =
-  /\b(?:ingredients?|komposisi|daftar\s+bahan|bahan[-\s]*bahan)\s*[:：-]\s*/i;
+const HEADING_CORE =
+  '(?:ingredients?|komposisi|daftar\\s+bahan|bahan[-\\s]*bahan)(?:\\s*(?:\\/|\\||and|dan)\\s*(?:ingredients?|komposisi|daftar\\s+bahan|bahan[-\\s]*bahan))*';
+const INGREDIENT_HEADING_START = new RegExp(`^\\s*${HEADING_CORE}\\s*[:：\\-\\.]?\\s*`, 'i');
+const INGREDIENT_HEADING_INLINE = new RegExp(`\\b${HEADING_CORE}\\s*[:：\\-]\\s*`, 'i');
 const DIRECT_ALLERGEN_STATEMENT =
-  /^\s*(?:contains|allergens?|mengandung|informasi\s+alergen|alergen)\b(?![\s]+(?:jejak|traces?))/i;
+  /^\s*(?:contains|allergens?|mengandung|informasi\s+alergen|peringatan\s+alergen|alergen)\b(?![\s]+(?:jejak|traces?))/i;
 const PRECAUTIONARY_START =
   /\b(?:may\s+(?:also\s+)?contain(?:\s+traces?\s+of)?|(?:contains|mengandung)\s+(?:traces?\s+of|jejak)|(?:dapat|mungkin|kemungkinan|bisa)(?:\s+(?:saja|juga))?\s+mengandung|(?:produced|processed|manufactured|made|packed)\s+(?:in|on)\s+(?:a\s+)?(?:shared\s+)?(?:facility|equipment|lines?)|(?:diproduksi|diproses|diolah)\s+(?:menggunakan|pada|di)\s+(?:peralatan|fasilitas)|menggunakan\s+(?:peralatan|fasilitas)\s+yang\s+sama|shared\s+(?:equipment|lines)|traces?\s+of|jejak\s+alergen)\b/i;
 const NEXT_SECTION =
-  /^\s*(?:nutrition(?:al)?(?:\s+(?:facts|information|value))?|informasi\s+nilai\s+gizi|fakta\s+nutrisi|serving\s+size|takaran\s+saji|storage|cara\s+penyimpanan|simpan\s+di\s+tempat|manufactured\s+by|diproduksi\s+oleh|distributed\s+by|didistribusikan\s+oleh|diimpor\s+oleh|berat\s+bersih|net\s+(?:wt|weight)|best\s+before|baik\s+digunakan\s+sebelum|expired?|kedaluwarsa|bpom\s+ri|kode\s+produksi|(?:saran|petunjuk)\s+penyajian|layanan\s+konsumen)\b/i;
+  /^\s*(?:nutrition(?:al)?(?:\s+(?:facts|information|value))?|informasi\s+nilai\s+gizi|fakta\s+nutrisi|serving\s+size|takaran\s+saji|storage|cara\s+penyimpanan|petunjuk\s+penyimpanan|simpan\s+di\s+tempat|manufactured\s+by|diproduksi\s+oleh|distributed\s+by|didistribusikan\s+oleh|diimpor\s+oleh|imported\s+by|berat\s+bersih|net\s*(?:wt|weight)?|netto|isi\s+bersih|best\s+before|baik\s+digunakan\s+sebelum|expired?|kedaluwarsa|bpom(?:\s+ri)?|p-?irt|kode\s+produksi|mfg|batch(?:\s+no)?|(?:saran|petunjuk)\s+penyajian|layanan\s+konsumen|consumer\s+service)\b/i;
 
 export interface IngredientSections {
   ingredientsText: string;
@@ -19,6 +19,22 @@ export interface IngredientExtraction extends IngredientSections {
   hasHeading: boolean;
 }
 
+export function sanitizeOcrNoise(text: string): string {
+  if (!text) return '';
+
+  return text
+    .replace(/[~•°®™✓√§©*^#`\\]/g, ' ')
+    .replace(/(^|\s)\|+|\|+(?=\s|$)/g, '$1 ')
+    .replace(/\b(?:BPOM\s*(?:RI)?(?:\s*(?:MD|ML))?|P-?IRT|SNI)\s*[:.]?\s*[0-9\-\s]{5,}\b/gi, ' ')
+    .replace(/\b\d{8,}\b/g, ' ')
+    .replace(/(^|\s)[b-df-hj-np-tv-z](?=\s|$)/g, '$1')
+    .replace(/[,;]{2,}/g, ', ')
+    .replace(/\.{2,}/g, '. ')
+    .replace(/\s+([,.:;?!])/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function normalizeOcrLines(ocrText: string): string[] {
   return ocrText
     .replace(/([a-zA-Z])-\r?\n\s*([a-zA-Z])/g, '$1$2')
@@ -27,15 +43,22 @@ function normalizeOcrLines(ocrText: string): string[] {
     .filter(Boolean);
 }
 
+function normalizeHeadingProbe(line: string): string {
+  return line
+    .replace(/0/g, 'o')
+    .replace(/1/g, 'i')
+    .replace(/5/g, 's');
+}
+
 function findHeadingMatch(lines: string[]): { index: number; remainder: string } | null {
   for (let i = 0; i < lines.length; i += 1) {
-    const startMatch = INGREDIENT_HEADING_START.exec(lines[i]);
+    const startMatch = INGREDIENT_HEADING_START.exec(normalizeHeadingProbe(lines[i]));
     if (startMatch) {
       return { index: i, remainder: lines[i].slice(startMatch[0].length).trim() };
     }
   }
   for (let i = 0; i < lines.length; i += 1) {
-    const inlineMatch = INGREDIENT_HEADING_INLINE.exec(lines[i]);
+    const inlineMatch = INGREDIENT_HEADING_INLINE.exec(normalizeHeadingProbe(lines[i]));
     if (inlineMatch) {
       return {
         index: i,
@@ -103,17 +126,72 @@ function pushUnique(target: string[], value: string) {
   }
 }
 
+function collectTrailingAllergenStatements(
+  lines: string[],
+  startIndex: number,
+  ingredientParts: string[],
+  precautionaryParts: string[],
+) {
+  // Allergen statements can appear outside the ingredient panel, including after nutrition facts.
+  for (let index = startIndex; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (PRECAUTIONARY_START.test(line)) {
+      const { statement, endIndex } = collectMultilineStatement(lines, index);
+      const split = splitIngredientSections(statement);
+      pushUnique(ingredientParts, split.ingredientsText);
+      pushUnique(precautionaryParts, split.precautionaryText);
+      index = endIndex;
+    } else if (DIRECT_ALLERGEN_STATEMENT.test(line)) {
+      const { statement, endIndex } = collectMultilineStatement(lines, index);
+      pushUnique(ingredientParts, statement);
+      index = endIndex;
+    }
+  }
+}
+
 export function extractIngredientText(ocrText: string): IngredientExtraction {
+  if (!ocrText || !ocrText.trim()) {
+    return {
+      text: '',
+      ingredientsText: '',
+      precautionaryText: '',
+      hasHeading: false,
+    };
+  }
+
   const lines = normalizeOcrLines(ocrText);
   const heading = findHeadingMatch(lines);
 
   if (!heading) {
-    const joined = lines.join(' ').trim();
-    const sections = splitIngredientSections(joined);
+    const fallbackLines: string[] = [];
+    let stopIndex = lines.length;
+    for (let i = 0; i < lines.length; i += 1) {
+      if (NEXT_SECTION.test(lines[i])) {
+        stopIndex = i;
+        break;
+      }
+      fallbackLines.push(lines[i]);
+    }
+
+    const baseText = (fallbackLines.length > 0 ? fallbackLines : lines).join(' ');
+    const splitBase = splitIngredientSections(baseText);
+    const ingredientParts: string[] = [];
+    const precautionaryParts: string[] = [];
+    pushUnique(ingredientParts, splitBase.ingredientsText);
+    pushUnique(precautionaryParts, splitBase.precautionaryText);
+
+    if (stopIndex < lines.length) {
+      collectTrailingAllergenStatements(lines, stopIndex + 1, ingredientParts, precautionaryParts);
+    }
+
+    const ingredientsText = sanitizeOcrNoise(ingredientParts.join(' '));
+    const precautionaryText = sanitizeOcrNoise(precautionaryParts.join(' '));
+    const combinedText = [ingredientsText, precautionaryText].filter(Boolean).join(' ').trim();
+
     return {
-      text: joined,
-      ingredientsText: sections.ingredientsText,
-      precautionaryText: sections.precautionaryText,
+      text: combinedText,
+      ingredientsText,
+      precautionaryText,
       hasHeading: false,
     };
   }
@@ -136,24 +214,10 @@ export function extractIngredientText(ocrText: string): IngredientExtraction {
   pushUnique(ingredientParts, mainSections.ingredientsText);
   pushUnique(precautionaryParts, mainSections.precautionaryText);
 
-  // Allergen statements can appear outside the ingredient panel, including after nutrition facts.
-  for (let index = stopIndex + 1; index < lines.length; index += 1) {
-    const line = lines[index];
-    if (PRECAUTIONARY_START.test(line)) {
-      const { statement, endIndex } = collectMultilineStatement(lines, index);
-      const split = splitIngredientSections(statement);
-      pushUnique(ingredientParts, split.ingredientsText);
-      pushUnique(precautionaryParts, split.precautionaryText);
-      index = endIndex;
-    } else if (DIRECT_ALLERGEN_STATEMENT.test(line)) {
-      const { statement, endIndex } = collectMultilineStatement(lines, index);
-      pushUnique(ingredientParts, statement);
-      index = endIndex;
-    }
-  }
+  collectTrailingAllergenStatements(lines, stopIndex + 1, ingredientParts, precautionaryParts);
 
-  const ingredientsText = ingredientParts.join(' ').trim();
-  const precautionaryText = precautionaryParts.join(' ').trim();
+  const ingredientsText = sanitizeOcrNoise(ingredientParts.join(' '));
+  const precautionaryText = sanitizeOcrNoise(precautionaryParts.join(' '));
   const combinedText = [ingredientsText, precautionaryText].filter(Boolean).join(' ').trim();
 
   return {

@@ -2,6 +2,7 @@ import TextRecognition from "@react-native-ml-kit/text-recognition";
 import { NativeModules, Platform } from "react-native";
 import { extractIngredientText } from "./ingredientText";
 import { cropImageToRect, CropRect } from "./imageCrop";
+import { correctOcrText } from "./symSpellCorrector";
 
 export interface OCRTextResult {
   rawText: string;
@@ -19,6 +20,7 @@ export interface OCRTextResult {
 
 export interface RecognizeImageOptions {
   cropRect?: CropRect | null;
+  extraDictionaryWords?: string[];
 }
 
 /** Sample labels remain available only for the manual-input development presets. */
@@ -76,11 +78,23 @@ export async function recognizeTextFromImage(
   const recognized = await TextRecognition.recognize(targetUri);
   const fullText = recognized.text.trim();
   const extraction = extractIngredientText(fullText);
+  const correctedIngredients = correctOcrText(
+    extraction.ingredientsText,
+    options?.extraDictionaryWords,
+  );
+  const correctedPrecautionary = correctOcrText(
+    extraction.precautionaryText,
+    options?.extraDictionaryWords,
+  );
+  const combinedText = [correctedIngredients, correctedPrecautionary]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
 
   return {
-    rawText: extraction.text,
-    ingredientsText: extraction.ingredientsText,
-    precautionaryText: extraction.precautionaryText,
+    rawText: combinedText,
+    ingredientsText: correctedIngredients,
+    precautionaryText: correctedPrecautionary,
     fullText,
     hasIngredientHeading: extraction.hasHeading,
     wasCropped,
@@ -97,12 +111,4 @@ export async function recognizeTextFromImage(
     })),
     processingTimeMs: Date.now() - startedAt,
   };
-}
-
-/** Normalize whitespace without changing ingredient names or chemical notation. */
-export function cleanOCRText(text: string): string {
-  return text
-    .replace(/[\r\n]+/g, " ")
-    .replace(/\s{2,}/g, " ")
-    .trim();
 }

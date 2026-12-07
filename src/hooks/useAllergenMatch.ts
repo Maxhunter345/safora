@@ -10,6 +10,15 @@ import { STANDARD_ALLERGENS } from '../constants/allergens';
 import { splitIngredientSections, IngredientSections } from '../services/ingredientText';
 import { CustomAllergen, SubProfile } from '../types/profile';
 
+const SAFE_HEADING_STRIP =
+  /^(?:ingredients?|komposisi|daftar\s+bahan|bahan[-\s]*bahan)\s*[:：\-\.]?\s*/i;
+const SAFE_WARNING_STRIP =
+  /^(?:contains|may\s+(?:also\s+)?contain|allergens?|mengandung|dapat\s+mengandung|mungkin\s+mengandung|informasi\s+alergen)\s*[:：\-\.]?\s*/i;
+const SAFE_METADATA_NOISE =
+  /^(?:bpom|p-?irt|sni|halal|exp|expired|kedaluwarsa|berat\s+bersih|netto|net\s*wt|isi\s+bersih|informasi\s+nilai\s+gizi|nutrition|takaran\s+saji|serving|kode\s+produksi|batch|mfg|diproduksi|didistribusikan|simpan\s+di)\b/i;
+const SAFE_NUMERIC_MEASUREMENT =
+  /^[\d.,\s]+(?:%|g|gr|gram|mg|ml|kg|kkal|cal|oz)?$/i;
+
 export type AllergenMatchSections = Partial<IngredientSections>;
 
 export function analyzeAllergens(
@@ -265,13 +274,20 @@ export function analyzeAllergens(
 
   const safeIngredients = resolvedSections.ingredientsText
     .split(/[,;\n]/)
-    .map((item) => item.replace(/^(?:ingredients?|komposisi)\s*[:：-]?\s*/i, '').trim())
+    .map((item) =>
+      item
+        .replace(SAFE_HEADING_STRIP, '')
+        .replace(SAFE_WARNING_STRIP, '')
+        .replace(/^[•\-\*~|:\.\s\(\[\{]+|[•\-\*~|:\.\s\)\]\}]+$/g, '')
+        .trim()
+    )
     .filter((item) => {
+      if (item.length <= 2) return false;
+      if (SAFE_NUMERIC_MEASUREMENT.test(item)) return false;
       const lower = item.toLowerCase();
-      return (
-        item.length > 2 &&
-        !matchedAllergens.some((m) => lower.includes(m.matchedWord.toLowerCase()))
-      );
+      if (SAFE_METADATA_NOISE.test(lower)) return false;
+      if (matchedAllergens.some((m) => lower.includes(m.matchedWord.toLowerCase()))) return false;
+      return true;
     });
 
   const executionTimeMs = Date.now() - startTime;
