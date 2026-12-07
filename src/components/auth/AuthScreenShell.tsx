@@ -228,6 +228,19 @@ export const authStyles = StyleSheet.create({
     fontWeight: "500",
     lineHeight: 18,
   },
+  retryButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radii.sm,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#FCA5A5",
+  },
+  retryButtonText: {
+    color: colors.danger,
+    fontSize: 12,
+    fontWeight: "700",
+  },
 });
 
 const styles = StyleSheet.create({

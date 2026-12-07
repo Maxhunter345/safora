@@ -1,8 +1,7 @@
+import axios from 'axios';
+import { isDeviceOnline, isOfflineError, OfflineError, withRetry } from './retry';
 import { translateDynamicText } from './translationService';
 // Open Food Facts API service for barcode product and allergen lookups.
-
-
-import axios from 'axios';
 
 export interface OpenFoodFactsProduct {
   barcode: string;
@@ -29,7 +28,10 @@ const openFoodFactsClient = axios.create({
  */
 export async function fetchProductByBarcode(barcode: string): Promise<OpenFoodFactsProduct | null> {
   try {
-    const response = await openFoodFactsClient.get(`/product/${encodeURIComponent(barcode)}.json`);
+    const response = await withRetry(
+      () => openFoodFactsClient.get(`/product/${encodeURIComponent(barcode)}.json`),
+      { retries: 2, baseDelayMs: 500 }
+    );
     const product = response.data?.product;
 
     if (!product) return null;
@@ -92,11 +94,23 @@ function collectCleanSuggestions(items: string[], limit: number): string[] {
   return result;
 }
 
-export async function fetchCustomAllergenDerivatives(term: string): Promise<string[]> {
+export interface FetchDerivativesOptions {
+  throwOnError?: boolean;
+}
+
+export async function fetchCustomAllergenDerivatives(
+  term: string,
+  options: FetchDerivativesOptions = {}
+): Promise<string[]> {
   const trimmed = term.trim();
   if (!trimmed) return [];
 
   try {
+    const online = await isDeviceOnline();
+    if (!online) {
+      throw new OfflineError();
+    }
+
     const [enTranslation, idTranslation] = await Promise.all([
       translateDynamicText(trimmed, 'en').catch(() => trimmed),
       translateDynamicText(trimmed, 'id').catch(() => trimmed),
@@ -117,21 +131,38 @@ export async function fetchCustomAllergenDerivatives(term: string): Promise<stri
     const [idResults, enResults] = await Promise.all([
       Promise.allSettled(
         idTerms.map((query) =>
-          axios.get<string[]>(
-            `https://id.openfoodfacts.org/cgi/suggest.pl?tagtype=ingredients&term=${encodeURIComponent(query)}`,
-            requestConfig
+          withRetry(
+            () =>
+              axios.get<string[]>(
+                `https://id.openfoodfacts.org/cgi/suggest.pl?tagtype=ingredients&term=${encodeURIComponent(query)}`,
+                requestConfig
+              ),
+            { retries: 2, baseDelayMs: 500 }
           )
         )
       ),
       Promise.allSettled(
         enTerms.map((query) =>
-          axios.get<string[]>(
-            `https://world.openfoodfacts.org/cgi/suggest.pl?tagtype=ingredients&term=${encodeURIComponent(query)}`,
-            requestConfig
+          withRetry(
+            () =>
+              axios.get<string[]>(
+                `https://world.openfoodfacts.org/cgi/suggest.pl?tagtype=ingredients&term=${encodeURIComponent(query)}`,
+                requestConfig
+              ),
+            { retries: 2, baseDelayMs: 500 }
           )
         )
       ),
     ]);
+
+    const allResults = [...idResults, ...enResults];
+    const anySucceeded = allResults.some((res) => res.status === 'fulfilled');
+    if (!anySucceeded && allResults.length > 0) {
+      const firstRejection = allResults.find(
+        (res): res is PromiseRejectedResult => res.status === 'rejected'
+      );
+      throw firstRejection?.reason ?? new Error('Gagal memuat data dari Open Food Facts.');
+    }
 
     const rawIdSuggestions: string[] = [];
     for (const res of idResults) {
@@ -153,7 +184,12 @@ export async function fetchCustomAllergenDerivatives(term: string): Promise<stri
 
     return Array.from(new Set([...baseTerms, ...idSuggestions, ...enSuggestions]));
   } catch (error) {
-    console.warn('[OpenFoodFacts] Failed to fetch derivatives for custom allergen:', error);
+    if (!isOfflineError(error)) {
+      console.warn('[OpenFoodFacts] Failed to fetch derivatives for custom allergen:', error);
+    }
+    if (options.throwOnError) {
+      throw error;
+    }
     return [trimmed.toLowerCase()];
   }
 }

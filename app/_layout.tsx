@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { OfflineBanner } from '@/src/components/common/OfflineBanner';
 import { LanguageProvider } from '@/src/i18n/LanguageContext';
 import { AuthProvider, useAuth } from '@/src/hooks/useAuth';
 import { ProfileProvider } from '@/src/hooks/useProfiles';
@@ -82,6 +83,7 @@ export default function RootLayout() {
             <AuthProvider>
               <ProfileProvider>
                 <RootNavigation />
+                <OfflineBanner />
                 <StatusBar style="auto" />
               </ProfileProvider>
             </AuthProvider>

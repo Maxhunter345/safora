@@ -57,7 +57,8 @@
             "deploymentTarget": "16.4"
           }
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,

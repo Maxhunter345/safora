@@ -10,7 +10,7 @@ import { useAuth } from '../hooks/useAuth';
 
 export function ForgotPasswordScreen() {
   const router = useRouter();
-  const { resetPassword, error, clearError, isLoading } = useAuth();
+  const { resetPassword, error, isRetryableError, clearError, isLoading } = useAuth();
   const [email, setEmail] = useState('');
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -66,6 +66,17 @@ export function ForgotPasswordScreen() {
         <View style={authStyles.alertContainer}>
           <Feather name="alert-circle" size={18} color={colors.danger} />
           <Text style={authStyles.errorText}>{error}</Text>
+          {isRetryableError && canSubmit ? (
+            <TouchableOpacity
+              style={authStyles.retryButton}
+              onPress={() => void handleReset()}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Coba Lagi"
+            >
+              <Text style={authStyles.retryButtonText}>Coba Lagi</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
       ) : null}
 

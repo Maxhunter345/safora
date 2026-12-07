@@ -1,5 +1,7 @@
+import { Feather } from "@expo/vector-icons";
 import React, { useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   ScrollView,
   StyleSheet,
@@ -37,11 +39,14 @@ export const ProfileScreen: React.FC = () => {
     activeProfile,
     activeAllergens,
     activeProfileId,
+    isLoadingProfiles,
+    isSyncing,
+    pendingSyncCount,
     syncError,
+    retrySync,
     switchProfile,
     toggleSubProfileEnabled,
     toggleAllergen,
-    removeAllergen,
     addCustomAllergen,
     removeCustomAllergen,
     toggleCustomAllergen,
@@ -163,59 +168,117 @@ export const ProfileScreen: React.FC = () => {
 
         <View style={styles.divider} />
 
-        {syncError && (
-          <Text style={{ color: colors.danger, marginBottom: spacing.md }}>
-            {syncError}
-          </Text>
+        {(syncError || pendingSyncCount > 0) && (
+          <View
+            style={[
+              styles.syncBanner,
+              syncError ? styles.syncBannerError : styles.syncBannerPending,
+            ]}
+          >
+            <View style={styles.syncBannerInfo}>
+              <Feather
+                name={syncError ? "alert-circle" : "cloud-off"}
+                size={16}
+                color={syncError ? colors.danger : colors.warningDark}
+              />
+              <Text
+                style={[
+                  styles.syncBannerText,
+                  syncError ? styles.syncBannerTextError : styles.syncBannerTextPending,
+                ]}
+              >
+                {syncError
+                  ? syncError
+                  : `${t("profile.syncPendingOffline")} (${pendingSyncCount})`}
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={[
+                styles.syncRetryBtn,
+                syncError ? styles.syncRetryBtnError : styles.syncRetryBtnPending,
+                isSyncing && styles.syncRetryBtnDisabled,
+              ]}
+              onPress={() => void retrySync()}
+              disabled={isSyncing}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={t("common.retry")}
+            >
+              {isSyncing ? (
+                <ActivityIndicator
+                  size="small"
+                  color={syncError ? colors.danger : colors.warningDark}
+                />
+              ) : (
+                <Text
+                  style={[
+                    styles.syncRetryText,
+                    syncError ? styles.syncBannerTextError : styles.syncBannerTextPending,
+                  ]}
+                >
+                  {t("common.retry")}
+                </Text>
+              )}
+            </TouchableOpacity>
+          </View>
         )}
 
-        {/* 2. Sub-Profiles Family Selector */}
-        <SubProfileSelector
-          profiles={subProfiles}
-          activeProfileId={activeProfileId}
-          onSelectProfile={switchProfile}
-          onToggleProfile={toggleSubProfileEnabled}
-          onAddProfilePress={handleOpenAddProfile}
-          onEditProfilePress={handleOpenProfileEditor}
-        />
-
-        {/* 3. Section Allergen */}
-        <View style={styles.allergenSection}>
-          <View style={styles.sectionHeaderRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.sectionTitle}>
-                {t("profile.allergens")}
-                {activeProfile ? ` (${activeProfile.name})` : ""}
-              </Text>
-              <Text style={styles.sectionSubtitle}>
-                {activeProfile && activeProfile.enabled === false
-                  ? t("profile.disabledFromScan")
-                  : t("profile.catalogHint")}
-              </Text>
-            </View>
-            <View style={styles.countPill}>
-              <Text style={styles.countPillText}>
-                {activeAllergens.length +
-                  (activeProfile?.customAllergens?.filter(
-                    (ca) => ca.enabled !== false,
-                  ).length || 0)}{" "}
-                {t("profile.active")}
-              </Text>
-            </View>
+        {isLoadingProfiles && subProfiles.length === 0 ? (
+          <View style={styles.loadingCard}>
+            <ActivityIndicator size="small" color={colors.primary} />
+            <Text style={styles.loadingText}>{t("profile.loadingProfiles")}</Text>
           </View>
-
-          {/* Catalog Grid with Integrated Custom Allergens & Add Button */}
-          <View style={styles.catalogWrap}>
-            <AllergenCatalogGrid
-              activeAllergens={activeAllergens}
-              customAllergens={activeProfile?.customAllergens}
-              onToggleAllergen={handleToggleCatalogAllergen}
-              onToggleCustomAllergen={handleToggleCustomAllergen}
-              onShowInfo={(def) => setSelectedInfoAllergen(def)}
-              onAddCustomPress={() => setAddCustomModalVisible(true)}
+        ) : (
+          <>
+            {/* 2. Sub-Profiles Family Selector */}
+            <SubProfileSelector
+              profiles={subProfiles}
+              activeProfileId={activeProfileId}
+              onSelectProfile={switchProfile}
+              onToggleProfile={toggleSubProfileEnabled}
+              onAddProfilePress={handleOpenAddProfile}
+              onEditProfilePress={handleOpenProfileEditor}
             />
-          </View>
-        </View>
+
+            {/* 3. Section Allergen */}
+            <View style={styles.allergenSection}>
+              <View style={styles.sectionHeaderRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.sectionTitle}>
+                    {t("profile.allergens")}
+                    {activeProfile ? ` (${activeProfile.name})` : ""}
+                  </Text>
+                  <Text style={styles.sectionSubtitle}>
+                    {activeProfile && activeProfile.enabled === false
+                      ? t("profile.disabledFromScan")
+                      : t("profile.catalogHint")}
+                  </Text>
+                </View>
+                <View style={styles.countPill}>
+                  <Text style={styles.countPillText}>
+                    {activeAllergens.length +
+                      (activeProfile?.customAllergens?.filter(
+                        (ca) => ca.enabled !== false,
+                      ).length || 0)}{" "}
+                    {t("profile.active")}
+                  </Text>
+                </View>
+              </View>
+
+              {/* Catalog Grid with Integrated Custom Allergens & Add Button */}
+              <View style={styles.catalogWrap}>
+                <AllergenCatalogGrid
+                  activeAllergens={activeAllergens}
+                  customAllergens={activeProfile?.customAllergens}
+                  onToggleAllergen={handleToggleCatalogAllergen}
+                  onToggleCustomAllergen={handleToggleCustomAllergen}
+                  onShowInfo={(def) => setSelectedInfoAllergen(def)}
+                  onAddCustomPress={() => setAddCustomModalVisible(true)}
+                />
+              </View>
+            </View>
+          </>
+        )}
       </ScrollView>
 
       {/* Modular Modals */}
@@ -302,5 +365,78 @@ const styles = StyleSheet.create({
   },
   catalogWrap: {
     marginTop: spacing.sm,
+  },
+  syncBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    marginBottom: spacing.md,
+  },
+  syncBannerError: {
+    backgroundColor: "#FEF2F2",
+    borderColor: "#FECACA",
+  },
+  syncBannerPending: {
+    backgroundColor: "#FFFBEB",
+    borderColor: "#FDE68A",
+  },
+  syncBannerInfo: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  syncBannerText: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 17,
+    fontWeight: "500",
+  },
+  syncBannerTextError: {
+    color: colors.danger,
+  },
+  syncBannerTextPending: {
+    color: colors.warningDark,
+  },
+  syncRetryBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    minWidth: 74,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  syncRetryBtnError: {
+    backgroundColor: "#FFFFFF",
+    borderColor: "#FCA5A5",
+  },
+  syncRetryBtnPending: {
+    backgroundColor: "#FFFFFF",
+    borderColor: "#FCD34D",
+  },
+  syncRetryBtnDisabled: {
+    opacity: 0.65,
+  },
+  syncRetryText: {
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  loadingCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    paddingVertical: spacing.xl,
+  },
+  loadingText: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    fontWeight: "500",
   },
 });

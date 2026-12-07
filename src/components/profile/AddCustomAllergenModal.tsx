@@ -18,8 +18,10 @@ import {
 } from "react-native";
 
 import { colors, radii, spacing, typography } from "../../constants/theme";
+import { useNetworkStatus } from "../../hooks/useNetworkStatus";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { fetchCustomAllergenDerivatives } from "../../services/openFoodFactsService";
+import { isOfflineError } from "../../services/retry";
 
 if (
   Platform.OS === "android" &&
@@ -47,6 +49,7 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
   onSave,
 }) => {
   const { t } = useLanguage();
+  const { isOffline } = useNetworkStatus();
   const { height: windowHeight } = useWindowDimensions();
   const [name, setName] = useState("");
   const [selectedIcon, setSelectedIcon] = useState("☕");
@@ -54,15 +57,65 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
   const [description, setDescription] = useState("");
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [isFetchingDerivatives, setIsFetchingDerivatives] = useState(false);
+  const [fetchError, setFetchError] = useState<"offline" | "error" | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
+  const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fetchRequestIdRef = useRef(0);
   const fetchedForNameRef = useRef("");
   const fetchedDerivativesRef = useRef<string[]>([]);
   const userEditedDerivativesRef = useRef(false);
 
+  const scheduleScroll = (action: () => void) => {
+    if (scrollTimerRef.current) {
+      clearTimeout(scrollTimerRef.current);
+    }
+    scrollTimerRef.current = setTimeout(() => {
+      scrollTimerRef.current = null;
+      action();
+    }, 120);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimerRef.current) {
+        clearTimeout(scrollTimerRef.current);
+        scrollTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const loadDerivativesForTerm = (trimmed: string) => {
+    const requestId = ++fetchRequestIdRef.current;
+    setFetchError(null);
+    setIsFetchingDerivatives(true);
+    void fetchCustomAllergenDerivatives(trimmed, { throwOnError: true })
+      .then((results) => {
+        if (fetchRequestIdRef.current !== requestId) return;
+        const distinct = results.filter(
+          (item) => item.toLowerCase() !== trimmed.toLowerCase()
+        );
+        fetchedForNameRef.current = trimmed.toLowerCase();
+        fetchedDerivativesRef.current = distinct;
+        setFetchError(null);
+        if (!userEditedDerivativesRef.current) {
+          setDerivativesText(distinct.join(", "));
+        }
+      })
+      .catch((error) => {
+        if (fetchRequestIdRef.current !== requestId) return;
+        setFetchError(isOfflineError(error) ? "offline" : "error");
+      })
+      .finally(() => {
+        if (fetchRequestIdRef.current === requestId) {
+          setIsFetchingDerivatives(false);
+        }
+      });
+  };
+
   const handleNameChange = (nextValue: string) => {
     setName(nextValue);
+    setFetchError(null);
     if (nextValue.trim().length < 2) {
       fetchRequestIdRef.current += 1;
       fetchedForNameRef.current = "";
@@ -79,30 +132,23 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
     const trimmed = name.trim();
     if (trimmed.length < 2) return;
 
-    const requestId = ++fetchRequestIdRef.current;
     const timer = setTimeout(() => {
-      setIsFetchingDerivatives(true);
-      void fetchCustomAllergenDerivatives(trimmed)
-        .then((results) => {
-          if (fetchRequestIdRef.current !== requestId) return;
-          const distinct = results.filter(
-            (item) => item.toLowerCase() !== trimmed.toLowerCase()
-          );
-          fetchedForNameRef.current = trimmed.toLowerCase();
-          fetchedDerivativesRef.current = distinct;
-          if (!userEditedDerivativesRef.current) {
-            setDerivativesText(distinct.join(", "));
-          }
-        })
-        .finally(() => {
-          if (fetchRequestIdRef.current === requestId) {
-            setIsFetchingDerivatives(false);
-          }
-        });
+      loadDerivativesForTerm(trimmed);
     }, 550);
 
     return () => clearTimeout(timer);
   }, [name, visible]);
+
+  // Automatically retry suggestions when connectivity returns while modal is open.
+  useEffect(() => {
+    if (!visible || isOffline || !fetchError || isFetchingDerivatives) return;
+    const trimmed = name.trim();
+    if (trimmed.length < 2) return;
+    const reconnectTimer = setTimeout(() => {
+      loadDerivativesForTerm(trimmed);
+    }, 200);
+    return () => clearTimeout(reconnectTimer);
+  }, [isOffline, visible, fetchError, isFetchingDerivatives, name]);
 
   const resetForm = () => {
     fetchRequestIdRef.current += 1;
@@ -110,6 +156,7 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
     fetchedDerivativesRef.current = [];
     userEditedDerivativesRef.current = false;
     setIsFetchingDerivatives(false);
+    setFetchError(null);
     setIsSaving(false);
     setName("");
     setDerivativesText("");
@@ -298,9 +345,39 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
                   </View>
                 )}
               </View>
-              <Text style={styles.fieldHint}>
-                {t("profile.customDerivativesHint")}
-              </Text>
+              {fetchError && !isFetchingDerivatives && (
+                <View style={styles.fetchErrorRow}>
+                  <Feather
+                    name={fetchError === "offline" ? "wifi-off" : "alert-circle"}
+                    size={13}
+                    color={fetchError === "offline" ? colors.warningDark : colors.danger}
+                  />
+                  <Text
+                    style={[
+                      styles.fetchErrorText,
+                      fetchError === "offline" && styles.fetchOfflineText,
+                    ]}
+                  >
+                    {fetchError === "offline"
+                      ? t("profile.customDerivativesOffline")
+                      : t("profile.customDerivativesError")}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => {
+                      const trimmed = name.trim();
+                      if (trimmed.length >= 2) {
+                        loadDerivativesForTerm(trimmed);
+                      }
+                    }}
+                    style={styles.fetchRetryBtn}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("common.retry")}
+                  >
+                    <Text style={styles.fetchRetryText}>{t("common.retry")}</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
               <TextInput
                 style={[styles.input, styles.derivativesInput]}
                 placeholder={t("profile.customDerivativesPlaceholder")}
@@ -316,9 +393,9 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
                 autoCapitalize="none"
                 returnKeyType="next"
                 onFocus={() => {
-                  setTimeout(() => {
+                  scheduleScroll(() => {
                     scrollViewRef.current?.scrollTo({ y: 160, animated: true });
-                  }, 120);
+                  });
                 }}
               />
             </View>
@@ -338,9 +415,9 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
                 numberOfLines={3}
                 textAlignVertical="top"
                 onFocus={() => {
-                  setTimeout(() => {
+                  scheduleScroll(() => {
                     scrollViewRef.current?.scrollToEnd({ animated: true });
-                  }, 120);
+                  });
                 }}
               />
             </View>
@@ -462,11 +539,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: colors.primary,
   },
-  fieldHint: {
-    fontSize: 11,
-    color: colors.textSecondary,
-    marginBottom: 6,
-  },
   iconGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -517,6 +589,41 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.primary,
     fontWeight: "600",
+  },
+  fetchErrorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#FEF2F2",
+    borderWidth: 1,
+    borderColor: "#FECACA",
+    borderRadius: radii.sm,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    marginBottom: 6,
+  },
+  fetchErrorText: {
+    flex: 1,
+    fontSize: 11,
+    lineHeight: 15,
+    color: colors.danger,
+    fontWeight: "500",
+  },
+  fetchOfflineText: {
+    color: colors.warningDark,
+  },
+  fetchRetryBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  fetchRetryText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: colors.primaryDark,
   },
   derivativesInput: {
     minHeight: 58,

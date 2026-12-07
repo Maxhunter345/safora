@@ -17,6 +17,7 @@ import {
 import { Platform } from 'react-native';
 
 import { auth } from './firebase';
+import { isOfflineError, isTransientNetworkError, withRetry } from './retry';
 import {
   deleteUserAccountData,
   ensureUserDocument,
@@ -34,7 +35,18 @@ export function resolveAuthProvider(user: User): 'google' | 'password' {
   return 'password';
 }
 
+export function isRetryableAuthError(error: unknown): boolean {
+  if (isOfflineError(error)) return true;
+  const code = (error as { code?: string })?.code ?? '';
+  if (code === 'auth/network-request-failed') return true;
+  return isTransientNetworkError(error);
+}
+
 export function mapAuthError(error: unknown): string {
+  if (isOfflineError(error)) {
+    return 'Perangkat sedang offline. Periksa koneksi internet atau lanjut sebagai tamu.';
+  }
+
   const code = (error as { code?: string })?.code ?? '';
 
   switch (code) {
@@ -74,18 +86,34 @@ export function mapAuthError(error: unknown): string {
 
 export async function registerWithEmail(email: string, password: string, fullName?: string) {
   const displayName = fullName?.trim() || email.trim().split('@')[0] || 'User';
-  const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
-  await updateProfile(credential.user, { displayName });
-  await ensureUserDocument(credential.user.uid, credential.user.email ?? email.trim(), displayName);
+  const credential = await withRetry(
+    () => createUserWithEmailAndPassword(auth, email.trim(), password),
+    { retries: 1, baseDelayMs: 500 }
+  );
+  await withRetry(() => updateProfile(credential.user, { displayName }), {
+    retries: 1,
+    baseDelayMs: 500,
+  });
+  await withRetry(
+    () => ensureUserDocument(credential.user.uid, credential.user.email ?? email.trim(), displayName),
+    { retries: 2, baseDelayMs: 500 }
+  );
   return credential.user;
 }
 
 export async function loginWithEmail(email: string, password: string) {
-  const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
-  await ensureUserDocument(
-    credential.user.uid,
-    credential.user.email ?? email.trim(),
-    credential.user.displayName ?? undefined
+  const credential = await withRetry(
+    () => signInWithEmailAndPassword(auth, email.trim(), password),
+    { retries: 1, baseDelayMs: 500 }
+  );
+  await withRetry(
+    () =>
+      ensureUserDocument(
+        credential.user.uid,
+        credential.user.email ?? email.trim(),
+        credential.user.displayName ?? undefined
+      ),
+    { retries: 2, baseDelayMs: 500 }
   );
   return credential.user;
 }
@@ -107,7 +135,10 @@ export async function loginWithGoogle() {
 }
 
 export async function sendResetPasswordEmail(email: string) {
-  await sendPasswordResetEmail(auth, email.trim());
+  await withRetry(() => sendPasswordResetEmail(auth, email.trim()), {
+    retries: 1,
+    baseDelayMs: 500,
+  });
 }
 
 export async function logoutFromFirebase() {

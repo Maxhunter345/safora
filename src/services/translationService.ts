@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { fetchWithTimeout, withRetry } from "./retry";
 
 export type SupportedLanguage = "id" | "en";
 
@@ -169,8 +170,6 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "profile.customIconHint": "Pilih ikon:",
     "profile.customDerivativesLabel":
       "Turunan / Nama Lain (Opsional)",
-    "profile.customDerivativesHint":
-      "Otomatis diisi dari Open Food Facts (ID & EN), bisa diedit:",
     "profile.customDerivativesPlaceholder":
       "Misal: kopi, coffee, kafein, espresso",
     "profile.customDescLabel": "Catatan (Opsional)",
@@ -188,6 +187,15 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "profile.noProfileMessage":
       "Silakan buat profil terlebih dahulu sebelum menambahkan alergen.",
     "profile.loadFailed": "Gagal memuat data dari Open Food Facts",
+    "profile.loadingProfiles": "Memuat profil alergen...",
+    "profile.syncPendingOffline":
+      "Tersimpan lokal. Perubahan akan disinkronkan saat online.",
+    "profile.syncing": "Menyinkronkan...",
+    "profile.customDerivativesOffline":
+      "Sedang offline. Saran otomatis tidak tersedia, ketik manual.",
+    "profile.customDerivativesError":
+      "Gagal memuat saran Open Food Facts.",
+    "common.retry": "Coba Lagi",
     "profile.editMember": "Edit Profil Anggota",
     "profile.editMemberSubtitle":
       "Perbarui nama dan peran anggota keluarga untuk pemindaian.",
@@ -502,8 +510,6 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "profile.customIconHint": "Pick an icon:",
     "profile.customDerivativesLabel":
       "Derivatives / Other Names (Optional)",
-    "profile.customDerivativesHint":
-      "Auto-filled from Open Food Facts (ID & EN), editable:",
     "profile.customDerivativesPlaceholder":
       "e.g. coffee, kopi, caffeine, espresso",
     "profile.customDescLabel": "Notes (Optional)",
@@ -521,6 +527,15 @@ const BASE_DICTIONARY: Record<SupportedLanguage, Record<string, string>> = {
     "profile.noProfileMessage":
       "Please create a profile before adding allergens.",
     "profile.loadFailed": "Failed to load data from Open Food Facts",
+    "profile.loadingProfiles": "Loading allergen profiles...",
+    "profile.syncPendingOffline":
+      "Saved locally. Changes will sync when back online.",
+    "profile.syncing": "Syncing...",
+    "profile.customDerivativesOffline":
+      "Offline. Auto-suggestions unavailable, enter manually.",
+    "profile.customDerivativesError":
+      "Failed to load Open Food Facts suggestions.",
+    "common.retry": "Retry",
     "profile.editMember": "Edit Member Profile",
     "profile.editMemberSubtitle":
       "Update the family member's name and role for allergen scanning.",
@@ -742,8 +757,18 @@ export async function translateDynamicText(
     const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${targetLang}&dt=t&q=${encodeURIComponent(
       text.trim(),
     )}`;
-    const response = await fetch(url);
-    const data = await response.json();
+    const data = await withRetry(
+      async () => {
+        const response = await fetchWithTimeout(url, {}, 5000);
+        if (!response.ok) {
+          throw Object.assign(new Error(`Translate HTTP ${response.status}`), {
+            status: response.status,
+          });
+        }
+        return response.json();
+      },
+      { retries: 2, baseDelayMs: 400 },
+    );
 
     if (
       Array.isArray(data) &&

@@ -118,7 +118,6 @@ export const SettingsScreen: React.FC = () => {
       updateAccount({
         name: trimmedName,
         email: resolvedAccountEmail,
-        password: "",
       });
 
       showNotice(

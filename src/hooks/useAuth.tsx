@@ -11,6 +11,7 @@ import type { User } from 'firebase/auth';
 
 import {
   deleteCurrentUserAccount,
+  isRetryableAuthError,
   loginWithEmail,
   loginWithGoogle,
   logoutFromFirebase,
@@ -21,6 +22,7 @@ import {
   subscribeToAuth,
 } from '../services/authService';
 import { historyService } from '../services/historyService';
+import { clearSyncQueue } from '../services/profileSyncQueue';
 import { AuthState, UserProfile } from '../types/profile';
 
 const GUEST_STORAGE_KEY = '@safora_is_guest';
@@ -35,6 +37,7 @@ const GUEST_USER: UserProfile = {
 
 type AuthContextValue = AuthState & {
   error: string | null;
+  isRetryableError: boolean;
   login: (email: string, password: string) => Promise<void>;
   loginGoogle: () => Promise<void>;
   register: (email: string, password: string, fullName?: string) => Promise<void>;
@@ -67,6 +70,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     isLoading: true,
   });
   const [error, setError] = useState<string | null>(null);
+  const [isRetryableError, setIsRetryableError] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -116,6 +120,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const login = useCallback(async (email: string, password: string) => {
     setError(null);
+    setIsRetryableError(false);
     setAuthState((prev) => ({ ...prev, isLoading: true }));
     try {
       await AsyncStorage.removeItem(GUEST_STORAGE_KEY).catch(() => {});
@@ -128,6 +133,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       });
     } catch (err) {
       setError(mapAuthError(err));
+      setIsRetryableError(isRetryableAuthError(err));
       setAuthState((prev) => ({ ...prev, isLoading: false }));
       throw err;
     }
@@ -135,6 +141,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const loginGoogle = useCallback(async () => {
     setError(null);
+    setIsRetryableError(false);
     setAuthState((prev) => ({ ...prev, isLoading: true }));
     try {
       await AsyncStorage.removeItem(GUEST_STORAGE_KEY).catch(() => {});
@@ -147,6 +154,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       });
     } catch (err) {
       setError(mapAuthError(err));
+      setIsRetryableError(isRetryableAuthError(err));
       setAuthState((prev) => ({ ...prev, isLoading: false }));
       throw err;
     }
@@ -154,6 +162,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const register = useCallback(async (email: string, password: string, fullName?: string) => {
     setError(null);
+    setIsRetryableError(false);
     setAuthState((prev) => ({ ...prev, isLoading: true }));
     try {
       await AsyncStorage.removeItem(GUEST_STORAGE_KEY).catch(() => {});
@@ -166,6 +175,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       });
     } catch (err) {
       setError(mapAuthError(err));
+      setIsRetryableError(isRetryableAuthError(err));
       setAuthState((prev) => ({ ...prev, isLoading: false }));
       throw err;
     }
@@ -173,12 +183,14 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const resetPassword = useCallback(async (email: string) => {
     setError(null);
+    setIsRetryableError(false);
     setAuthState((prev) => ({ ...prev, isLoading: true }));
     try {
       await sendResetPasswordEmail(email);
       setAuthState((prev) => ({ ...prev, isLoading: false }));
     } catch (err) {
       setError(mapAuthError(err));
+      setIsRetryableError(isRetryableAuthError(err));
       setAuthState((prev) => ({ ...prev, isLoading: false }));
       throw err;
     }
@@ -223,7 +235,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
         '@safora_account',
       ];
       if (uid) {
-        keysToRemove.push('@safora_profiles_migrated_' + uid);
+        keysToRemove.push(
+          '@safora_profiles_migrated_' + uid,
+          '@safora_profiles_cache_' + uid,
+          '@safora_active_profile_' + uid
+        );
+        await clearSyncQueue(uid).catch(() => {});
       }
       await AsyncStorage.multiRemove(keysToRemove).catch(() => {});
       await historyService.clearAll(uid).catch(() => {});
@@ -240,12 +257,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
   }, [authState.user?.id]);
 
-  const clearError = useCallback(() => setError(null), []);
+  const clearError = useCallback(() => {
+    setError(null);
+    setIsRetryableError(false);
+  }, []);
 
   const value = useMemo<AuthContextValue>(
     () => ({
       ...authState,
       error,
+      isRetryableError,
       login,
       loginGoogle,
       register,
@@ -255,7 +276,19 @@ export function AuthProvider({ children }: PropsWithChildren) {
       deleteAccount,
       clearError,
     }),
-    [authState, clearError, continueAsGuest, deleteAccount, error, login, loginGoogle, logout, register, resetPassword]
+    [
+      authState,
+      clearError,
+      continueAsGuest,
+      deleteAccount,
+      error,
+      isRetryableError,
+      login,
+      loginGoogle,
+      logout,
+      register,
+      resetPassword,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

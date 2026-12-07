@@ -11,7 +11,15 @@ import { useAuth } from '../hooks/useAuth';
 
 export function LoginScreen() {
   const router = useRouter();
-  const { login, loginGoogle, continueAsGuest, error, clearError, isLoading } = useAuth();
+  const {
+    login,
+    loginGoogle,
+    continueAsGuest,
+    error,
+    isRetryableError,
+    clearError,
+    isLoading,
+  } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
@@ -108,6 +116,17 @@ export function LoginScreen() {
         <View style={authStyles.alertContainer}>
           <Feather name="alert-circle" size={18} color={colors.danger} />
           <Text style={authStyles.errorText}>{error}</Text>
+          {isRetryableError && canSubmit ? (
+            <TouchableOpacity
+              style={authStyles.retryButton}
+              onPress={() => void handleLogin()}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Coba Lagi"
+            >
+              <Text style={authStyles.retryButtonText}>Coba Lagi</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
       ) : null}
 
