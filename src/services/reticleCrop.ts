@@ -91,3 +91,19 @@ export function calculateReticleCropRect({
     height,
   };
 }
+
+export const MAX_OCR_DIMENSION = 1440;
+
+export function calculateResizedDimensions(
+  width: number,
+  height: number,
+  maxDimension = MAX_OCR_DIMENSION
+): { width?: number; height?: number } | null {
+  if (width <= 0 || height <= 0 || maxDimension <= 0) return null;
+  if (width <= maxDimension && height <= maxDimension) return null;
+
+  if (width >= height) {
+    return { width: maxDimension };
+  }
+  return { height: maxDimension };
+}

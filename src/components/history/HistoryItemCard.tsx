@@ -9,7 +9,7 @@ import {
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
-import { colors, radii, spacing, typography } from "../../constants/theme";
+import { spacing } from "../../constants/theme";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { ScanHistoryRecord } from "../../types/history";
 import { Badge } from "../ui/badge";
@@ -17,11 +17,11 @@ import { Card } from "../ui/card";
 
 export interface HistoryItemCardProps {
   record: ScanHistoryRecord;
-  onPress: () => void;
-  onDelete: () => void;
+  onPress: (record: ScanHistoryRecord) => void;
+  onDelete: (id: string) => void;
 }
 
-export const HistoryItemCard: React.FC<HistoryItemCardProps> = ({
+const HistoryItemCardComponent: React.FC<HistoryItemCardProps> = ({
   record,
   onPress,
   onDelete,
@@ -83,7 +83,7 @@ export const HistoryItemCard: React.FC<HistoryItemCardProps> = ({
         {/* Main Clickable Area (Left Icon + Center Details) */}
         <TouchableOpacity
           style={styles.clickableArea}
-          onPress={onPress}
+          onPress={() => onPress(record)}
           activeOpacity={0.65}
           accessibilityRole="button"
           accessibilityLabel={`${productName}, ${riskLabel}`}
@@ -141,7 +141,7 @@ export const HistoryItemCard: React.FC<HistoryItemCardProps> = ({
         {/* Right Actions - Sibling to clickableArea (NO nested button) */}
         <View style={styles.actionCol}>
           <TouchableOpacity
-            onPress={onDelete}
+            onPress={() => onDelete(record.id)}
             style={styles.trashBtn}
             hitSlop={10}
             accessibilityRole="button"
@@ -150,7 +150,7 @@ export const HistoryItemCard: React.FC<HistoryItemCardProps> = ({
             <Trash2 size={14} color="#94A3B8" strokeWidth={1.75} />
           </TouchableOpacity>
           <TouchableOpacity
-            onPress={onPress}
+            onPress={() => onPress(record)}
             style={styles.chevronBtn}
             hitSlop={8}
             accessibilityRole="button"
@@ -163,6 +163,8 @@ export const HistoryItemCard: React.FC<HistoryItemCardProps> = ({
     </Card>
   );
 };
+
+export const HistoryItemCard = React.memo(HistoryItemCardComponent);
 
 const styles = StyleSheet.create({
   card: {

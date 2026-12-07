@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { analyzeAllergens } from '../src/hooks/useAllergenMatch';
 import { extractIngredientText, sanitizeOcrNoise, splitIngredientSections } from '../src/services/ingredientText';
-import { calculateReticleCropRect } from '../src/services/reticleCrop';
+import { calculateResizedDimensions, calculateReticleCropRect } from '../src/services/reticleCrop';
 import { correctOcrText } from '../src/services/symSpellCorrector';
 
 describe('Allergen Matching Engine (analyzeAllergens)', () => {
@@ -429,5 +429,12 @@ describe('Reticle Photo Crop Mapping (calculateReticleCropRect)', () => {
         reticleRect: { x: 10, y: 10, width: 200, height: 100 },
       })
     ).toBeNull();
+  });
+
+  test('downscales oversized OCR crops while leaving smaller crops unchanged', () => {
+    expect(calculateResizedDimensions(1200, 900, 1440)).toBeNull();
+    expect(calculateResizedDimensions(2400, 1600, 1440)).toEqual({ width: 1440 });
+    expect(calculateResizedDimensions(1500, 2200, 1440)).toEqual({ height: 1440 });
+    expect(calculateResizedDimensions(0, 1000, 1440)).toBeNull();
   });
 });

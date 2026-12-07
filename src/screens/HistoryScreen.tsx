@@ -4,6 +4,7 @@ import React, { useCallback, useMemo, useState } from "react";
 import {
   Alert,
   FlatList,
+  ListRenderItem,
   Platform,
   StyleSheet,
   Text,
@@ -28,6 +29,12 @@ export interface HistoryScreenProps {
   onStartScan?: () => void;
 }
 
+type HistoryRowItem = {
+  record: ScanHistoryRecord;
+  dateLabel: string;
+  showDateHeader: boolean;
+};
+
 export const HistoryScreen: React.FC<HistoryScreenProps> = ({
   onSelectRecord,
   onStartScan,
@@ -45,16 +52,14 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
     }, [refreshHistory])
   );
 
-  // Filter history by risk level AND search query
-  const displayedHistory = useMemo(() => {
+  // Filter history by risk level AND search query, and precompute timeline headers once
+  const displayedHistory = useMemo<HistoryRowItem[]>(() => {
     let result = history;
 
-    // Filter by risk level
     if (filterRisk !== "ALL") {
       result = result.filter((item) => item.result.overallRisk === filterRisk);
     }
 
-    // Filter by search query (product name, allergen name, or profile name)
     const query = searchQuery.trim().toLowerCase();
     if (query) {
       result = result.filter((item) => {
@@ -73,8 +78,48 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
       });
     }
 
-    return result;
-  }, [history, filterRisk, searchQuery]);
+    const now = new Date();
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const todayLabel = t("history.today");
+    const yesterdayLabel = t("history.yesterday");
+    const locale = language === "en" ? "en-US" : "id-ID";
+
+    const formatDateLabel = (timestamp: number) => {
+      const date = new Date(timestamp);
+      if (
+        now.getDate() === date.getDate() &&
+        now.getMonth() === date.getMonth() &&
+        now.getFullYear() === date.getFullYear()
+      ) {
+        return todayLabel;
+      }
+      if (
+        yesterday.getDate() === date.getDate() &&
+        yesterday.getMonth() === date.getMonth() &&
+        yesterday.getFullYear() === date.getFullYear()
+      ) {
+        return yesterdayLabel;
+      }
+      return date
+        .toLocaleDateString(locale, {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        })
+        .toUpperCase();
+    };
+
+    const rows: HistoryRowItem[] = [];
+    let prevLabel: string | null = null;
+    for (const record of result) {
+      const dateLabel = formatDateLabel(record.timestamp);
+      const showDateHeader = dateLabel !== prevLabel;
+      prevLabel = dateLabel;
+      rows.push({ record, dateLabel, showDateHeader });
+    }
+    return rows;
+  }, [history, filterRisk, searchQuery, language, t]);
 
   const counts = useMemo(
     () => ({
@@ -88,74 +133,77 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
     [history],
   );
 
-  const handleClearAll = () => {
+  const handleClearAll = useCallback(() => {
     Alert.alert(t("history.clearConfirmTitle"), t("history.clearConfirmMsg"), [
       { text: t("common.cancel"), style: "cancel" },
       { text: t("common.delete"), style: "destructive", onPress: clearAll },
     ]);
-  };
+  }, [clearAll, t]);
 
-  const handleDeleteRecord = (id: string) => {
-    if (Platform.OS === "web") {
-      if (
-        typeof window !== "undefined" &&
-        typeof window.confirm === "function" &&
-        window.confirm(t("history.deleteConfirmMsg"))
-      ) {
-        deleteRecord(id);
+  const handleSelectRecord = useCallback(
+    (record: ScanHistoryRecord) => {
+      onSelectRecord?.(record);
+    },
+    [onSelectRecord],
+  );
+
+  const handleDeleteRecord = useCallback(
+    (id: string) => {
+      if (Platform.OS === "web") {
+        if (
+          typeof window !== "undefined" &&
+          typeof window.confirm === "function" &&
+          window.confirm(t("history.deleteConfirmMsg"))
+        ) {
+          void deleteRecord(id);
+        }
+        return;
       }
-      return;
-    }
 
-    Alert.alert(
-      t("history.deleteConfirmTitle"),
-      t("history.deleteConfirmMsg"),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("common.delete"),
-          style: "destructive",
-          onPress: () => deleteRecord(id),
-        },
-      ],
-    );
-  };
+      Alert.alert(
+        t("history.deleteConfirmTitle"),
+        t("history.deleteConfirmMsg"),
+        [
+          { text: t("common.cancel"), style: "cancel" },
+          {
+            text: t("common.delete"),
+            style: "destructive",
+            onPress: () => void deleteRecord(id),
+          },
+        ],
+      );
+    },
+    [deleteRecord, t],
+  );
 
-  const handleStartScan = () => {
+  const handleStartScan = useCallback(() => {
     if (onStartScan) {
       onStartScan();
     } else {
       router.push("/scanner");
     }
-  };
+  }, [onStartScan, router]);
 
-  // Helper to compute date label for timeline headers
-  const getDateLabel = (timestamp: number) => {
-    const now = new Date();
-    const date = new Date(timestamp);
-    const isToday =
-      now.getDate() === date.getDate() &&
-      now.getMonth() === date.getMonth() &&
-      now.getFullYear() === date.getFullYear();
+  const keyExtractor = useCallback((item: HistoryRowItem) => item.record.id, []);
 
-    const yesterday = new Date(now);
-    yesterday.setDate(yesterday.getDate() - 1);
-    const isYesterday =
-      yesterday.getDate() === date.getDate() &&
-      yesterday.getMonth() === date.getMonth() &&
-      yesterday.getFullYear() === date.getFullYear();
-
-    if (isToday) return t("history.today");
-    if (isYesterday) return t("history.yesterday");
-
-    return date
-      .toLocaleDateString(language === "en" ? "en-US" : "id-ID", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
-      .toUpperCase();
-  };
+  const renderItem = useCallback<ListRenderItem<HistoryRowItem>>(
+    ({ item }) => (
+      <View>
+        {item.showDateHeader && (
+          <View style={styles.timelineHeader}>
+            <Text style={styles.timelineHeaderText}>{item.dateLabel}</Text>
+            <View style={styles.timelineHeaderLine} />
+          </View>
+        )}
+        <HistoryItemCard
+          record={item.record}
+          onPress={handleSelectRecord}
+          onDelete={handleDeleteRecord}
+        />
+      </View>
+    ),
+    [handleDeleteRecord, handleSelectRecord],
+  );
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
@@ -225,33 +273,13 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
         <FlatList
           style={styles.flatList}
           data={displayedHistory}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item, index }) => {
-            const currentDateLabel = getDateLabel(item.timestamp);
-            const prevItem = index > 0 ? displayedHistory[index - 1] : null;
-            const prevDateLabel = prevItem
-              ? getDateLabel(prevItem.timestamp)
-              : null;
-            const showDateHeader = currentDateLabel !== prevDateLabel;
-
-            return (
-              <View>
-                {showDateHeader && (
-                  <View style={styles.timelineHeader}>
-                    <Text style={styles.timelineHeaderText}>
-                      {currentDateLabel}
-                    </Text>
-                    <View style={styles.timelineHeaderLine} />
-                  </View>
-                )}
-                <HistoryItemCard
-                  record={item}
-                  onPress={() => onSelectRecord?.(item)}
-                  onDelete={() => handleDeleteRecord(item.id)}
-                />
-              </View>
-            );
-          }}
+          keyExtractor={keyExtractor}
+          renderItem={renderItem}
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
+          windowSize={5}
+          updateCellsBatchingPeriod={50}
+          removeClippedSubviews={Platform.OS === "android"}
           contentContainerStyle={[
             styles.listContent,
             displayedHistory.length === 0 && styles.listContentEmpty,

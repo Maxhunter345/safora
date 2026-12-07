@@ -122,6 +122,8 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
   }
 
   useEffect(() => {
+    if (!visible) return;
+
     const showEvent =
       Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
     const hideEvent =
@@ -148,8 +150,9 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
     return () => {
       showSub.remove();
       hideSub.remove();
+      setKeyboardHeight(0);
     };
-  }, []);
+  }, [visible]);
 
   const isEditingMember = mode === "profile" && Boolean(profileForm?.id);
   const canSave =

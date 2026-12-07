@@ -165,6 +165,8 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
   };
 
   useEffect(() => {
+    if (!visible) return;
+
     const showEvent =
       Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
     const hideEvent =
@@ -191,8 +193,9 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
     return () => {
       showSub.remove();
       hideSub.remove();
+      setKeyboardHeight(0);
     };
-  }, []);
+  }, [visible]);
 
   const handleSave = async () => {
     const trimmedName = name.trim();

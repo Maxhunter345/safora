@@ -1,11 +1,11 @@
 import { Feather } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Animated,
   Dimensions,
   Easing,
-  Image,
   Platform,
   StatusBar,
   StyleSheet,
@@ -14,8 +14,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { colors, radii, spacing } from "../constants/theme";
-import { useLanguage } from "../i18n/LanguageContext";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const useNativeDriver = Platform.OS !== "web";
@@ -31,124 +29,162 @@ export interface WelcomeScreenProps {
 
 export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onGetStarted }) => {
   const router = useRouter();
-  const { t } = useLanguage();
 
   // State: 'SPLASH' | 'ONBOARDING'
   const [isSplashDone, setIsSplashDone] = useState(false);
   const [currentSlide, setCurrentSlide] = useState(0);
 
-  // Splash animation values
-  const logoScale = useRef(new Animated.Value(0.85)).current;
-  const logoOpacity = useRef(new Animated.Value(0)).current;
-  const logoTranslateY = useRef(new Animated.Value(0)).current;
-  const brandOpacity = useRef(new Animated.Value(0)).current;
-  const brandTranslateY = useRef(new Animated.Value(20)).current;
-  const cornerRaysOpacity = useRef(new Animated.Value(0)).current;
-  const splashFadeOut = useRef(new Animated.Value(1)).current;
-  const onboardingFadeIn = useRef(new Animated.Value(0)).current;
+  // Splash animation values (stored via lazy useState for React Compiler compatibility)
+  const [logoScale] = useState(() => new Animated.Value(0.85));
+  const [logoOpacity] = useState(() => new Animated.Value(0));
+  const [logoTranslateY] = useState(() => new Animated.Value(0));
+  const [brandOpacity] = useState(() => new Animated.Value(0));
+  const [brandTranslateY] = useState(() => new Animated.Value(20));
+  const [cornerRaysOpacity] = useState(() => new Animated.Value(0));
+  const [splashFadeOut] = useState(() => new Animated.Value(1));
+  const [onboardingFadeIn] = useState(() => new Animated.Value(0));
 
   // Slide transition animation
-  const slideContentAnim = useRef(new Animated.Value(1)).current;
+  const [slideContentAnim] = useState(() => new Animated.Value(1));
+  const isMountedRef = useRef(true);
+  const hasTransitionedRef = useRef(false);
+  const runningAnimationsRef = useRef<Animated.CompositeAnimation[]>([]);
+
+  const startTrackedAnimation = useCallback(
+    (animation: Animated.CompositeAnimation, onEnd?: Animated.EndCallback) => {
+      runningAnimationsRef.current.push(animation);
+      animation.start((result) => {
+        runningAnimationsRef.current = runningAnimationsRef.current.filter(
+          (item) => item !== animation,
+        );
+        if (isMountedRef.current && onEnd) {
+          onEnd(result);
+        }
+      });
+    },
+    [],
+  );
+
+  const transitionToOnboarding = useCallback(() => {
+    if (hasTransitionedRef.current) return;
+    hasTransitionedRef.current = true;
+    startTrackedAnimation(
+      Animated.timing(splashFadeOut, {
+        toValue: 0,
+        duration: 400,
+        useNativeDriver,
+      }),
+      ({ finished }) => {
+        if (!finished || !isMountedRef.current) return;
+        setIsSplashDone(true);
+        startTrackedAnimation(
+          Animated.timing(onboardingFadeIn, {
+            toValue: 1,
+            duration: 350,
+            useNativeDriver,
+          }),
+        );
+      },
+    );
+  }, [onboardingFadeIn, splashFadeOut, startTrackedAnimation]);
 
   useEffect(() => {
-    // =========================================================================
-    // FASE 1: LOGO DOANG TEPAT DI TENGAH LAYAR (0ms -> 1200ms)
-    // Logo mengembang lembut di dead-center dengan kurva Material M3
-    // =========================================================================
-    Animated.parallel([
-      Animated.timing(logoOpacity, {
-        toValue: 1,
-        duration: 550,
-        easing: M3_EASE_OUT,
-        useNativeDriver,
-      }),
-      Animated.spring(logoScale, {
-        toValue: 1,
-        friction: 7,
-        tension: 40,
-        useNativeDriver,
-      }),
-    ]).start();
+    isMountedRef.current = true;
 
-    // =========================================================================
-    // FASE 2: GENTLE GLIDE SLOW SLIDE-UP & STAGGERED REVEAL (mulai di 1200ms)
-    // 1. Logo meluncur naik pelan & luwes (-38px, durasi 950ms M3 Emphasized Decel)
-    // 2. Aksen sinar kipas sudut memancar secara atmosferik (1050ms)
-    // =========================================================================
-    const slideTimer = setTimeout(() => {
-      Animated.timing(logoTranslateY, {
-        toValue: -38,
-        duration: 950,
-        easing: M3_EMPHASIZED_DECEL,
-        useNativeDriver,
-      }).start();
-
-      Animated.timing(cornerRaysOpacity, {
-        toValue: 1,
-        duration: 1050,
-        easing: M3_DECEL_SOFT,
-        useNativeDriver,
-      }).start();
-    }, 1200);
-
-    // Staggered text entrance: mulai +120ms setelah logo meluncur (1320ms)
-    // Teks Safora & Tagline mengalir halus dari bawah tanpa terasa kaku
-    const textTimer = setTimeout(() => {
+    // FASE 1: LOGO DI TENGAH LAYAR (0ms -> 1200ms)
+    startTrackedAnimation(
       Animated.parallel([
-        Animated.timing(brandOpacity, {
+        Animated.timing(logoOpacity, {
           toValue: 1,
-          duration: 750,
-          easing: M3_DECEL_SOFT,
+          duration: 550,
+          easing: M3_EASE_OUT,
           useNativeDriver,
         }),
-        Animated.timing(brandTranslateY, {
-          toValue: 0,
-          duration: 850,
+        Animated.spring(logoScale, {
+          toValue: 1,
+          friction: 7,
+          tension: 40,
+          useNativeDriver,
+        }),
+      ]),
+    );
+
+    // FASE 2: GENTLE GLIDE SLOW SLIDE-UP & STAGGERED REVEAL (mulai di 1200ms)
+    const slideTimer = setTimeout(() => {
+      startTrackedAnimation(
+        Animated.timing(logoTranslateY, {
+          toValue: -38,
+          duration: 950,
           easing: M3_EMPHASIZED_DECEL,
           useNativeDriver,
         }),
-      ]).start();
+      );
+
+      startTrackedAnimation(
+        Animated.timing(cornerRaysOpacity, {
+          toValue: 1,
+          duration: 1050,
+          easing: M3_DECEL_SOFT,
+          useNativeDriver,
+        }),
+      );
+    }, 1200);
+
+    // Staggered text entrance: mulai +120ms setelah logo meluncur (1320ms)
+    const textTimer = setTimeout(() => {
+      startTrackedAnimation(
+        Animated.parallel([
+          Animated.timing(brandOpacity, {
+            toValue: 1,
+            duration: 750,
+            easing: M3_DECEL_SOFT,
+            useNativeDriver,
+          }),
+          Animated.timing(brandTranslateY, {
+            toValue: 0,
+            duration: 850,
+            easing: M3_EMPHASIZED_DECEL,
+            useNativeDriver,
+          }),
+        ]),
+      );
     }, 1320);
 
-    // =========================================================================
     // FASE 3: Transisi Mulus ke Onboarding (setelah 3600ms)
-    // Memberikan waktu jeda nyaman agar komposisi branding dinikmati
-    // =========================================================================
     const transitionTimer = setTimeout(() => {
       transitionToOnboarding();
     }, 3600);
 
     return () => {
+      isMountedRef.current = false;
       clearTimeout(slideTimer);
       clearTimeout(textTimer);
       clearTimeout(transitionTimer);
+      runningAnimationsRef.current.forEach((anim) => anim.stop());
+      runningAnimationsRef.current = [];
     };
-  }, []);
-
-  const transitionToOnboarding = () => {
-    Animated.timing(splashFadeOut, {
-      toValue: 0,
-      duration: 400,
-      useNativeDriver,
-    }).start(() => {
-      setIsSplashDone(true);
-      Animated.timing(onboardingFadeIn, {
-        toValue: 1,
-        duration: 350,
-        useNativeDriver,
-      }).start();
-    });
-  };
+  }, [
+    brandOpacity,
+    brandTranslateY,
+    cornerRaysOpacity,
+    logoOpacity,
+    logoScale,
+    logoTranslateY,
+    startTrackedAnimation,
+    transitionToOnboarding,
+  ]);
 
   const handleNextSlide = () => {
     if (currentSlide < 2) {
       slideContentAnim.setValue(0.15);
       setCurrentSlide((prev) => prev + 1);
-      Animated.timing(slideContentAnim, {
-        toValue: 1,
-        duration: 250,
-        useNativeDriver,
-      }).start();
+      startTrackedAnimation(
+        Animated.timing(slideContentAnim, {
+          toValue: 1,
+          duration: 250,
+          useNativeDriver,
+        }),
+      );
     } else {
       handleCompleteOnboarding();
     }
@@ -212,9 +248,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onGetStarted }) =>
               pointerEvents="none"
             >
               <Image
-                source={require("@/assets/images/splash-top-fan.png")}
+                source={require("@/assets/images/splash-top-fan.webp")}
                 style={styles.splashTopFanImage}
-                resizeMode="contain"
+                contentFit="contain"
+                cachePolicy="memory-disk"
               />
             </Animated.View>
 
@@ -233,9 +270,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onGetStarted }) =>
                 ]}
               >
                 <Image
-                  source={require("@/assets/images/safora-logo.png")}
+                  source={require("@/assets/images/safora-logo.webp")}
                   style={styles.splashLogoImage}
-                  resizeMode="contain"
+                  contentFit="contain"
+                  cachePolicy="memory-disk"
                 />
               </Animated.View>
 
@@ -260,9 +298,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onGetStarted }) =>
               pointerEvents="none"
             >
               <Image
-                source={require("@/assets/images/splash-bottom-fan.png")}
+                source={require("@/assets/images/splash-bottom-fan.webp")}
                 style={styles.splashBottomFanImage}
-                resizeMode="contain"
+                contentFit="contain"
+                cachePolicy="memory-disk"
               />
             </Animated.View>
           </TouchableOpacity>
@@ -282,9 +321,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onGetStarted }) =>
             <View style={styles.topNavRow}>
               <View style={styles.brandSmallRow}>
                 <Image
-                  source={require("@/assets/images/safora-logo.png")}
+                  source={require("@/assets/images/safora-logo.webp")}
                   style={styles.logoTiny}
-                  resizeMode="contain"
+                  contentFit="contain"
+                  cachePolicy="memory-disk"
                 />
                 <Text style={styles.brandTinyText}>Safora</Text>
               </View>
@@ -311,9 +351,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onGetStarted }) =>
               {currentSlide === 0 && (
                 <View style={styles.illustrationWrapper}>
                   <Image
-                    source={require("@/assets/images/onboarding-slide1.png")}
+                    source={require("@/assets/images/onboarding-slide1.webp")}
                     style={styles.onboardingImageWide}
-                    resizeMode="contain"
+                    contentFit="contain"
+                    cachePolicy="memory-disk"
                   />
                 </View>
               )}
@@ -322,9 +363,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onGetStarted }) =>
               {currentSlide === 1 && (
                 <View style={styles.illustrationWrapper}>
                   <Image
-                    source={require("@/assets/images/onboarding-slide2.png")}
+                    source={require("@/assets/images/onboarding-slide2.webp")}
                     style={styles.onboardingImageSquare}
-                    resizeMode="contain"
+                    contentFit="contain"
+                    cachePolicy="memory-disk"
                   />
                 </View>
               )}
@@ -333,9 +375,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onGetStarted }) =>
               {currentSlide === 2 && (
                 <View style={styles.illustrationWrapper}>
                   <Image
-                    source={require("@/assets/images/onboarding-slide3.png")}
+                    source={require("@/assets/images/onboarding-slide3.webp")}
                     style={styles.onboardingImageSquare}
-                    resizeMode="contain"
+                    contentFit="contain"
+                    cachePolicy="memory-disk"
                   />
                 </View>
               )}

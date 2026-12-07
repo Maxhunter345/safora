@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -10,6 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { colors, radii, spacing } from '../constants/theme';
@@ -68,9 +68,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             {/* App Brand Header */}
             <View style={styles.brandHeader}>
               <Image
-                source={require('@/assets/images/safora-logo.png')}
+                source={require('@/assets/images/safora-logo.webp')}
                 style={styles.brandLogo}
-                resizeMode="contain"
+                contentFit="contain"
+                cachePolicy="memory-disk"
               />
               <Text style={styles.appName}>Safora</Text>
               <Text style={styles.tagline}>
