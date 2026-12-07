@@ -27,38 +27,7 @@ import {
   mapAuthError,
   updateDisplayName,
 } from "../services/authService";
-import { biometricService } from "../services/biometricService";
 import { hapticService } from "../services/hapticService";
-
-interface PillSwitchProps {
-  checked: boolean;
-  onToggle: () => void;
-  accessibilityLabel: string;
-}
-
-const PillSwitch: React.FC<PillSwitchProps> = ({
-  checked,
-  onToggle,
-  accessibilityLabel,
-}) => (
-  <TouchableOpacity
-    onPress={onToggle}
-    activeOpacity={0.85}
-    hitSlop={8}
-    style={[
-      styles.toggleTrack,
-      {
-        backgroundColor: checked ? colors.primary : "#94A3B8",
-        justifyContent: checked ? "flex-end" : "flex-start",
-      },
-    ]}
-    accessibilityRole="switch"
-    accessibilityState={{ checked }}
-    accessibilityLabel={accessibilityLabel}
-  >
-    <View style={styles.toggleThumb} />
-  </TouchableOpacity>
-);
 
 export const SettingsScreen: React.FC = () => {
   const router = useRouter();
@@ -89,10 +58,6 @@ export const SettingsScreen: React.FC = () => {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
 
-  // Biometric states
-  const [isBiometricEnabled, setIsBiometricEnabled] = useState(false);
-  const [biometricType, setBiometricType] = useState<string>("");
-
   // Delete account modal states
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
@@ -104,18 +69,6 @@ export const SettingsScreen: React.FC = () => {
     setPrevResolvedName(resolvedAccountName);
     setName(resolvedAccountName);
   }
-
-  React.useEffect(() => {
-    async function loadBiometrics() {
-      const enabled = await biometricService.isLockEnabled();
-      setIsBiometricEnabled(enabled);
-      const caps = await biometricService.getCapabilities();
-      if (caps.hasHardware) {
-        setBiometricType(caps.typeName);
-      }
-    }
-    loadBiometrics();
-  }, []);
 
   const showNotice = (title: string, message: string) => {
     if (Platform.OS === "web") {
@@ -147,34 +100,6 @@ export const SettingsScreen: React.FC = () => {
       { text: t("common.cancel"), style: "cancel" },
       { text: confirmText, style: "destructive", onPress: onConfirm },
     ]);
-  };
-
-  const handleToggleBiometric = async () => {
-    const nextValue = !isBiometricEnabled;
-    hapticService.selection();
-    if (nextValue) {
-      const caps = await biometricService.getCapabilities();
-      if (!caps.hasHardware || !caps.isEnrolled) {
-        showNotice(t("settings.warning"), t("settings.biometricUnavailable"));
-        return;
-      }
-      const success = await biometricService.authenticate(
-        t("settings.biometricPrompt"),
-      );
-      if (success) {
-        await biometricService.setLockEnabled(true);
-        setIsBiometricEnabled(true);
-        hapticService.success();
-        showNotice(t("settings.biometricLock"), t("settings.biometricEnabled"));
-      } else {
-        hapticService.warning();
-      }
-    } else {
-      await biometricService.setLockEnabled(false);
-      setIsBiometricEnabled(false);
-      hapticService.selection();
-      showNotice(t("settings.biometricLock"), t("settings.biometricDisabled"));
-    }
   };
 
   const handleSaveAccount = async () => {
@@ -552,86 +477,61 @@ export const SettingsScreen: React.FC = () => {
             </>
           )}
 
-          {/* Section: Security & Privacy */}
-          <Text style={[styles.sectionHeader, { marginTop: spacing.xl }]}>
-            {t("settings.securitySection")}
-          </Text>
-          <View style={styles.accountCard}>
-            <View style={styles.biometricRow}>
-              <View style={styles.biometricInfo}>
-                <View style={styles.biometricIconBadge}>
-                  <Feather name="shield" size={18} color={colors.primary} />
-                </View>
-                <View style={styles.biometricTextWrap}>
-                  <Text style={styles.biometricTitle}>
-                    {t("settings.biometricLock")}
-                  </Text>
-                  <Text style={styles.biometricSub}>
-                    {biometricType ? `${biometricType} • ` : ""}
-                    {t("settings.biometricDesc")}
-                  </Text>
-                </View>
+          {(isGoogleUser || isPasswordUser) && (
+            <>
+              <Text style={[styles.sectionHeader, { marginTop: spacing.xl }]}>
+                {t("settings.securitySection")}
+              </Text>
+              <View style={styles.accountCard}>
+                {isGoogleUser && (
+                  <View style={styles.securityRow}>
+                    <View style={styles.securityInfo}>
+                      <View style={styles.googleIconBadge}>
+                        <GoogleIcon size={18} />
+                      </View>
+                      <View style={styles.securityTextWrap}>
+                        <Text style={styles.securityTitle}>
+                          {t("settings.googleManagedPasswordTitle")}
+                        </Text>
+                        <Text style={styles.securitySub}>
+                          {t("settings.googleManagedPasswordDesc")}
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+                )}
+
+                {isPasswordUser && (
+                  <TouchableOpacity
+                    style={styles.securityRow}
+                    onPress={handleOpenPasswordModal}
+                    activeOpacity={0.75}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("settings.changePasswordBtn")}
+                  >
+                    <View style={styles.securityInfo}>
+                      <View style={styles.securityIconBadge}>
+                        <Feather name="key" size={18} color={colors.primary} />
+                      </View>
+                      <View style={styles.securityTextWrap}>
+                        <Text style={styles.securityTitle}>
+                          {t("settings.changePasswordBtn")}
+                        </Text>
+                        <Text style={styles.securitySub}>
+                          {t("settings.changePasswordDesc")}
+                        </Text>
+                      </View>
+                    </View>
+                    <Feather
+                      name="chevron-right"
+                      size={18}
+                      color={colors.textMuted}
+                    />
+                  </TouchableOpacity>
+                )}
               </View>
-              <PillSwitch
-                checked={isBiometricEnabled}
-                onToggle={() => void handleToggleBiometric()}
-                accessibilityLabel={t("settings.biometricLock")}
-              />
-            </View>
-
-            {isGoogleUser && (
-              <>
-                <View style={styles.securityDivider} />
-                <View style={styles.biometricRow}>
-                  <View style={styles.biometricInfo}>
-                    <View style={styles.googleIconBadge}>
-                      <GoogleIcon size={18} />
-                    </View>
-                    <View style={styles.biometricTextWrap}>
-                      <Text style={styles.biometricTitle}>
-                        {t("settings.googleManagedPasswordTitle")}
-                      </Text>
-                      <Text style={styles.biometricSub}>
-                        {t("settings.googleManagedPasswordDesc")}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-              </>
-            )}
-
-            {isPasswordUser && (
-              <>
-                <View style={styles.securityDivider} />
-                <TouchableOpacity
-                  style={styles.biometricRow}
-                  onPress={handleOpenPasswordModal}
-                  activeOpacity={0.75}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("settings.changePasswordBtn")}
-                >
-                  <View style={styles.biometricInfo}>
-                    <View style={styles.biometricIconBadge}>
-                      <Feather name="key" size={18} color={colors.primary} />
-                    </View>
-                    <View style={styles.biometricTextWrap}>
-                      <Text style={styles.biometricTitle}>
-                        {t("settings.changePasswordBtn")}
-                      </Text>
-                      <Text style={styles.biometricSub}>
-                        {t("settings.changePasswordDesc")}
-                      </Text>
-                    </View>
-                  </View>
-                  <Feather
-                    name="chevron-right"
-                    size={18}
-                    color={colors.textMuted}
-                  />
-                </TouchableOpacity>
-              </>
-            )}
-          </View>
+            </>
+          )}
 
           {/* Section: App Information */}
           <Text style={[styles.sectionHeader, { marginTop: spacing.xl }]}>
@@ -1386,18 +1286,18 @@ const styles = StyleSheet.create({
     backgroundColor: "#F1F5F9",
     marginVertical: 4,
   },
-  biometricRow: {
+  securityRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  biometricInfo: {
+  securityInfo: {
     flexDirection: "row",
     alignItems: "center",
     flex: 1,
     marginRight: spacing.md,
   },
-  biometricIconBadge: {
+  securityIconBadge: {
     width: 36,
     height: 36,
     borderRadius: radii.sm,
@@ -1417,43 +1317,19 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginRight: spacing.md,
   },
-  securityDivider: {
-    height: 1,
-    backgroundColor: "#F1F5F9",
-    marginVertical: spacing.md,
-  },
-  biometricTextWrap: {
+  securityTextWrap: {
     flex: 1,
   },
-  biometricTitle: {
+  securityTitle: {
     fontSize: 14,
     fontWeight: "700",
     color: colors.textPrimary,
   },
-  biometricSub: {
+  securitySub: {
     fontSize: 12,
     color: colors.textSecondary,
     marginTop: 2,
     lineHeight: 16,
-  },
-  toggleTrack: {
-    width: 48,
-    height: 28,
-    borderRadius: 14,
-    padding: 2.5,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  toggleThumb: {
-    width: 23,
-    height: 23,
-    borderRadius: 11.5,
-    backgroundColor: "#FFFFFF",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.18,
-    shadowRadius: 2,
-    elevation: 2,
   },
   dangerCard: {
     padding: spacing.lg,
