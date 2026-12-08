@@ -9,6 +9,7 @@ import {
   reauthenticateWithPopup,
   EmailAuthProvider,
   GoogleAuthProvider,
+  signInWithCredential,
   signInWithPopup,
   sendPasswordResetEmail,
   onAuthStateChanged,
@@ -17,7 +18,14 @@ import {
 import { Platform } from 'react-native';
 
 import { auth } from './firebase';
-import { isOfflineError, isTransientNetworkError, withRetry } from './retry';
+import { signInWithNativeGoogle, signOutFromNativeGoogle } from './googleNativeAuth';
+import {
+  isDeviceOnline,
+  isOfflineError,
+  isTransientNetworkError,
+  OfflineError,
+  withRetry,
+} from './retry';
 import {
   deleteUserAccountData,
   ensureUserDocument,
@@ -79,6 +87,20 @@ export function mapAuthError(error: unknown): string {
       return 'Metode Google Sign-In belum diaktifkan di Firebase Console.';
     case 'auth/account-exists-with-different-credential':
       return 'Email ini sudah terdaftar dengan metode login lain.';
+    case 'auth/google-in-progress':
+      return 'Proses masuk Google sedang berlangsung.';
+    case 'auth/play-services-not-available':
+      return 'Google Play Services tidak tersedia atau perlu diperbarui di perangkat ini.';
+    case 'auth/google-developer-error':
+      return 'Konfigurasi Google Sign-In Android tidak valid. Periksa SHA-1 keystore dan Web Client ID di Firebase Console.';
+    case 'auth/google-native-module-missing':
+      return 'Google Sign-In memerlukan development build atau APK Android. Fitur ini tidak tersedia di Expo Go.';
+    case 'auth/google-web-client-id-missing':
+      return 'EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID belum dikonfigurasi. Tambahkan Web Client ID dari Firebase lalu rebuild aplikasi.';
+    case 'auth/google-id-token-missing':
+      return 'Token ID Google tidak ditemukan. Pastikan EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID memakai Web Client ID dari Firebase.';
+    case 'auth/google-signin-failed':
+      return 'Google Sign-In gagal. Pastikan metode Google Sign-In aktif di Firebase Console.';
     default:
       return (error as { message?: string })?.message || 'Autentikasi gagal.';
   }
@@ -119,19 +141,42 @@ export async function loginWithEmail(email: string, password: string) {
 }
 
 export async function loginWithGoogle() {
+  if (!(await isDeviceOnline())) {
+    throw new OfflineError();
+  }
+
   if (Platform.OS === 'web') {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     const credential = await signInWithPopup(auth, provider);
-    await ensureUserDocument(
-      credential.user.uid,
-      credential.user.email ?? '',
-      credential.user.displayName ?? undefined
+    await withRetry(
+      () =>
+        ensureUserDocument(
+          credential.user.uid,
+          credential.user.email ?? '',
+          credential.user.displayName ?? undefined
+        ),
+      { retries: 2, baseDelayMs: 500 }
     );
     return credential.user;
   }
 
-  throw new Error('Google Sign-In pada aplikasi mobile memerlukan konfigurasi native OAuth.');
+  const idToken = await signInWithNativeGoogle({ forceAccountPicker: true });
+  const googleCredential = GoogleAuthProvider.credential(idToken);
+  const credential = await withRetry(
+    () => signInWithCredential(auth, googleCredential),
+    { retries: 1, baseDelayMs: 500 }
+  );
+  await withRetry(
+    () =>
+      ensureUserDocument(
+        credential.user.uid,
+        credential.user.email ?? '',
+        credential.user.displayName ?? undefined
+      ),
+    { retries: 2, baseDelayMs: 500 }
+  );
+  return credential.user;
 }
 
 export async function sendResetPasswordEmail(email: string) {
@@ -143,6 +188,7 @@ export async function sendResetPasswordEmail(email: string) {
 
 export async function logoutFromFirebase() {
   await signOut(auth);
+  await signOutFromNativeGoogle();
 }
 
 export async function deleteCurrentUserAccount(currentPassword?: string) {
@@ -159,20 +205,14 @@ export async function deleteCurrentUserAccount(currentPassword?: string) {
       googleProvider.setCustomParameters({ prompt: 'select_account' });
       await reauthenticateWithPopup(user, googleProvider);
     } else {
-      const lastSignInMs = user.metadata.lastSignInTime
-        ? Date.parse(user.metadata.lastSignInTime)
-        : 0;
-      const isRecent = lastSignInMs > 0 && Date.now() - lastSignInMs < 4 * 60 * 1000;
-      if (!isRecent) {
-        throw Object.assign(
-          new Error('Sesi terlalu lama. Keluar lalu login ulang dengan Google sebelum menghapus akun.'),
-          { code: 'auth/requires-recent-login' }
-        );
-      }
+      const idToken = await signInWithNativeGoogle({ forceAccountPicker: true });
+      const googleCredential = GoogleAuthProvider.credential(idToken);
+      await reauthenticateWithCredential(user, googleCredential);
     }
 
     await deleteUserAccountData(user.uid);
     await deleteUser(user);
+    await signOutFromNativeGoogle();
     return;
   }
 

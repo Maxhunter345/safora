@@ -1,0 +1,49 @@
+name: Mobile Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # Runs on ubuntu-latest only.
+  # The macos-latest Detox E2E job from IF670 Slide 16 is intentionally omitted
+  # because Safora does not use Detox (Expo Dev Client + RN 0.86 + 0 testID).
+  mobile-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies (deterministic)
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: ESLint static check
+        run: npm run lint
+
+      - name: Unit tests & coverage gate (Bun, >=70% lines via bunfig.toml)
+        run: npm run test:unit
+
+      - name: Component tests & coverage gate (Jest + RNTL, >=70% lines via jest.config.js)
+        run: npm run test:rntl
+
+      - name: Upload RNTL coverage to Codecov
+        if: always()
+        uses: codecov/codecov-action@v4
+        with:
+          files: ./coverage/lcov.info
+          fail_ci_if_error: false

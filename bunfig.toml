@@ -1,0 +1,3 @@
+[test]
+pathIgnorePatterns = ["__tests__/rntl/**"]
+coverageThreshold = { line = 0.70 }

@@ -56,6 +56,13 @@ const NON_RETRYABLE_CODES = new Set([
   'auth/configuration-not-found',
   'auth/account-exists-with-different-credential',
   'auth/too-many-requests',
+  'auth/google-in-progress',
+  'auth/play-services-not-available',
+  'auth/google-developer-error',
+  'auth/google-native-module-missing',
+  'auth/google-web-client-id-missing',
+  'auth/google-id-token-missing',
+  'auth/google-signin-failed',
 ]);
 
 const RETRYABLE_CODES = new Set([

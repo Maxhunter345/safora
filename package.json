@@ -12,12 +12,16 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "bun test --coverage"
+    "typecheck": "tsc --noEmit",
+    "test": "bun test __tests__/allergenMatching.test.ts __tests__/retryAndSecurity.test.ts __tests__/unit --coverage",
+    "test:unit": "bun test __tests__/allergenMatching.test.ts __tests__/retryAndSecurity.test.ts __tests__/unit --coverage",
+    "test:rntl": "jest --coverage --watchAll=false"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/netinfo": "12.0.1",
+    "@react-native-google-signin/google-signin": "^17.0.0",
     "@react-native-ml-kit/text-recognition": "^2.0.0",
     "axios": "^1.20.0",
     "expo": "~57.0.24",
@@ -55,9 +59,14 @@
   },
   "devDependencies": {
     "@expo/ngrok": "^4.1.3",
+    "@testing-library/react-native": "^14.1.1",
+    "@types/jest": "^30.0.0",
     "@types/react": "~19.2.4",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~57.0.2",
+    "jest": "~29.7.0",
+    "jest-expo": "~57.0.6",
+    "react-test-renderer": "^19.2.3",
     "typescript": "~6.0.3"
   },
   "private": true
