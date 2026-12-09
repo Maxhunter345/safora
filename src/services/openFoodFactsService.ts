@@ -23,9 +23,7 @@ const openFoodFactsClient = axios.create({
   },
 });
 
-/**
- * Fetch product ingredient details and verified allergen tags by barcode.
- */
+// Ambil detail komposisi dan tag alergen produk dari Open Food Facts berdasarkan barcode.
 export async function fetchProductByBarcode(barcode: string): Promise<OpenFoodFactsProduct | null> {
   try {
     const response = await withRetry(
@@ -51,10 +49,7 @@ export async function fetchProductByBarcode(barcode: string): Promise<OpenFoodFa
   }
 }
 
-/**
- * Helper to cross-reference Open Food Facts allergen taxonomy tags
- * against user selected allergens.
- */
+// Cocokkan tag taksonomi alergen Open Food Facts terhadap alergen aktif pengguna.
 export function matchOpenFoodFactsTaxonomy(
   allergensTags: string[],
   userAllergenIds: string[]
@@ -98,6 +93,7 @@ export interface FetchDerivativesOptions {
   throwOnError?: boolean;
 }
 
+// Ambil saran kata turunan alergen kustom secara paralel (ID & EN) dari Open Food Facts.
 export async function fetchCustomAllergenDerivatives(
   term: string,
   options: FetchDerivativesOptions = {}

@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
 
+// Layanan umpan balik getar (haptik) untuk status bahaya, peringatan, aman, dan interaksi tombol.
 class HapticService {
   /**
    * Strong tactile warning when critical allergens are detected.

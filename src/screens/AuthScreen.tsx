@@ -21,6 +21,7 @@ export interface AuthScreenProps {
   onContinueAsGuest?: () => void;
 }
 
+// Layar Auth gabungan untuk mode masuk, daftar, atau lanjut sebagai tamu.
 export const AuthScreen: React.FC<AuthScreenProps> = ({
   onLoginSuccess,
   onContinueAsGuest,

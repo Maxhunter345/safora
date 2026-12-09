@@ -8,6 +8,7 @@ import { AuthScreenShell, authStyles } from '../components/auth/AuthScreenShell'
 import { colors } from '../constants/theme';
 import { useAuth } from '../hooks/useAuth';
 
+// Layar Lupa Kata Sandi: kirim tautan reset kata sandi melalui Firebase Auth.
 export function ForgotPasswordScreen() {
   const router = useRouter();
   const { resetPassword, error, isRetryableError, clearError, isLoading } = useAuth();

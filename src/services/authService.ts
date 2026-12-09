@@ -50,6 +50,7 @@ export function isRetryableAuthError(error: unknown): boolean {
   return isTransientNetworkError(error);
 }
 
+// Petakan kode error Firebase/Google Sign-In ke pesan bahasa Indonesia.
 export function mapAuthError(error: unknown): string {
   if (isOfflineError(error)) {
     return 'Perangkat sedang offline. Periksa koneksi internet atau lanjut sebagai tamu.';
@@ -106,6 +107,7 @@ export function mapAuthError(error: unknown): string {
   }
 }
 
+// Daftarkan akun baru dengan email/password lalu buat dokumen pengguna di Firestore.
 export async function registerWithEmail(email: string, password: string, fullName?: string) {
   const displayName = fullName?.trim() || email.trim().split('@')[0] || 'User';
   const credential = await withRetry(
@@ -123,6 +125,7 @@ export async function registerWithEmail(email: string, password: string, fullNam
   return credential.user;
 }
 
+// Masuk dengan email/password dan pastikan dokumen pengguna tersedia di Firestore.
 export async function loginWithEmail(email: string, password: string) {
   const credential = await withRetry(
     () => signInWithEmailAndPassword(auth, email.trim(), password),
@@ -140,6 +143,7 @@ export async function loginWithEmail(email: string, password: string) {
   return credential.user;
 }
 
+// Masuk dengan Google (popup di web, SDK native di Android/iOS).
 export async function loginWithGoogle() {
   if (!(await isDeviceOnline())) {
     throw new OfflineError();
@@ -191,6 +195,7 @@ export async function logoutFromFirebase() {
   await signOutFromNativeGoogle();
 }
 
+// Verifikasi ulang akun, hapus seluruh data Firestore, lalu hapus akun Firebase permanen.
 export async function deleteCurrentUserAccount(currentPassword?: string) {
   const user = auth.currentUser;
   if (!user) {
@@ -255,6 +260,7 @@ export async function updateDisplayName(fullName: string) {
   return user;
 }
 
+// Verifikasi kata sandi lama lalu perbarui kata sandi akun email.
 export async function changeAccountPassword(
   currentPassword: string,
   newPassword: string
@@ -290,6 +296,7 @@ export async function changeAccountPassword(
   return user;
 }
 
+// Dengarkan perubahan status sesi login Firebase secara real-time.
 export function subscribeToAuth(callback: (user: User | null) => void) {
   return onAuthStateChanged(auth, callback);
 }

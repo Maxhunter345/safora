@@ -9,6 +9,7 @@ export interface DangerHighlightTextProps {
   rawText: string;
 }
 
+// Render teks komposisi dengan penanda warna merah (bahaya) dan kuning (peringatan) pada alergen.
 export const DangerHighlightText: React.FC<DangerHighlightTextProps> = ({
   tokens,
   rawText,

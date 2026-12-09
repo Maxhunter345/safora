@@ -9,6 +9,7 @@ import { GoogleIcon } from '../components/ui/GoogleIcon';
 import { colors } from '../constants/theme';
 import { useAuth } from '../hooks/useAuth';
 
+// Layar Daftar: buat akun baru dengan email/password atau Google Sign-In.
 export function RegisterScreen() {
   const router = useRouter();
   const {
@@ -29,6 +30,7 @@ export function RegisterScreen() {
   const canSubmit =
     Boolean(fullName.trim() && email.trim() && password.trim() && confirmPassword.trim()) && !isLoading && !isGoogleLoading;
 
+  // Validasi input pendaftaran lalu buat akun Firebase dan dokumen profil awal.
   const handleRegister = async () => {
     if (!canSubmit) return;
     clearError();

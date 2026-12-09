@@ -10,6 +10,7 @@ import { colors } from '@/src/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useLanguage } from '@/src/i18n/LanguageContext';
 
+// Tombol pindai di tengah tab bar untuk membuka modal kamera scanner.
 function ScanCenterButton({
   accessibilityLabel,
 }: {
@@ -46,6 +47,7 @@ function ScanCenterButton({
   );
 }
 
+// Konfigurasi 5 tab navigasi bawah (Beranda, Riwayat, Scan, Profil, Pengaturan).
 export default function TabLayout() {
   const router = useRouter();
   const colorScheme = useColorScheme();

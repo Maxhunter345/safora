@@ -24,7 +24,7 @@ export interface ReticleCropInput {
   paddingRatio?: number;
 }
 
-// CameraView renders with aspect-fill (cover), so we map the reticle from the visible slice onto photo pixels.
+// Petakan koordinat kotak bidik layar (aspect-fill) ke area piksel foto asli.
 export function calculateReticleCropRect({
   photoSize,
   previewSize,
@@ -92,8 +92,10 @@ export function calculateReticleCropRect({
   };
 }
 
+// Batas resolusi maksimum agar inferensi ML cepat namun huruf kecil tetap tajam.
 export const MAX_OCR_DIMENSION = 1440;
 
+// Hitung ukuran resize proporsional jika sisi terpanjang melebihi batas maksimum.
 export function calculateResizedDimensions(
   width: number,
   height: number,

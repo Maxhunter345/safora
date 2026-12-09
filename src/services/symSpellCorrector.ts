@@ -8,6 +8,7 @@ interface SymSpellIndex {
   deletes: DeleteIndex;
 }
 
+// Kelompok karakter yang sering tertukar secara visual saat dibaca OCR.
 const VISUAL_CONFUSION_GROUPS = [
   'il1t',
   'o0cea',
@@ -35,6 +36,7 @@ for (const group of VISUAL_CONFUSION_GROUPS) {
 
 let cachedBaseIndex: SymSpellIndex | null = null;
 
+// Buat variasi hapus karakter untuk indeks pencarian kandidat cepat SymSpell.
 function generateDeletes(word: string, maxDepth: number): Set<string> {
   const result = new Set<string>();
   const queue: { term: string; depth: number }[] = [{ term: word, depth: 0 }];
@@ -82,6 +84,7 @@ function addWordToIndex(index: SymSpellIndex, word: string, frequency: number) {
   }
 }
 
+// Bangun dan simpan cache indeks kamus dasar bahan pangan (ID & EN).
 function getBaseIndex(): SymSpellIndex {
   if (cachedBaseIndex) return cachedBaseIndex;
 
@@ -98,6 +101,7 @@ function getBaseIndex(): SymSpellIndex {
   return index;
 }
 
+// Bangun indeks tambahan saat runtime untuk alergen kustom milik pengguna.
 function buildExtraIndex(extraWords?: string[]): SymSpellIndex | null {
   if (!extraWords || extraWords.length === 0) return null;
 
@@ -125,7 +129,7 @@ function getFrequency(word: string, base: SymSpellIndex, extra: SymSpellIndex | 
   return Math.max(extra?.dictionary.get(word) ?? 0, base.dictionary.get(word) ?? 0);
 }
 
-// Generate optical disambiguations for common OCR glare confusions (0/o, 1/l/i, 5/s, rn/m, vv/w, cl/d).
+// Buat variasi normalisasi optik untuk kesalahan baca OCR (0/o, 1/l/i, 5/s, rn/m, vv/w, cl/d).
 export function getOpticalVariants(rawToken: string): string[] {
   const lower = rawToken.trim().toLowerCase();
   const interiorBarsAsL = lower.replace(/([a-z0-9])[|!]+(?=[a-z0-9])/g, '$1l');
@@ -153,6 +157,7 @@ export function getOpticalVariants(rawToken: string): string[] {
   return Array.from(variants);
 }
 
+// Hitung jarak edit berbobot (Damerau-Levenshtein) dengan penalti lebih kecil untuk huruf mirip visual.
 function weightedOcrEditMetrics(source: string, target: string): { cost: number; rawEdits: number } {
   const m = source.length;
   const n = target.length;
@@ -201,6 +206,7 @@ function weightedOcrEditMetrics(source: string, target: string): { cost: number;
   return { cost: costDp[m][n], rawEdits: rawDp[m][n] };
 }
 
+// Pecah dua kata bahan yang menempel tanpa spasi (misal "tepungterigu" -> "tepung terigu").
 function trySplitGluedWord(
   cleanWord: string,
   base: SymSpellIndex,
@@ -239,6 +245,7 @@ function preserveCase(original: string, replacement: string): string {
   return replacement;
 }
 
+// Koreksi satu kata melalui cek kamus, normalisasi optik, pemisahan kata, lalu SymSpell.
 function correctSingleWord(
   rawWord: string,
   base: SymSpellIndex,
@@ -247,17 +254,17 @@ function correctSingleWord(
   const lower = rawWord.toLowerCase();
   const clean = lower.replace(/[^a-z0-9]/g, '');
 
-  // Skip short tokens, pure numbers, measurements, or additive codes like E220 / B12.
+  // Lewati token pendek, angka murni, takaran, atau kode aditif seperti E220 / B12.
   if (clean.length < 3 || /^\d+$/.test(clean) || /^[a-z]\d+$/.test(clean) || /^\d+[a-z]+$/.test(clean)) {
     return rawWord;
   }
 
-  // Exact match in dictionary (safe foods, allergens, custom allergens) -> keep untouched.
+  // Jika cocok persis di kamus bahan, biarkan tanpa diubah.
   if (getFrequency(clean, base, extra) > 0) {
     return rawWord;
   }
 
-  // Try direct optical normalization first (handles rnilk -> milk, 5usu -> susu, ter1gu -> terigu).
+  // Coba normalisasi optik dulu (rnilk -> milk, 5usu -> susu, ter1gu -> terigu).
   const opticalVariants = getOpticalVariants(rawWord);
   for (const variant of opticalVariants) {
     if (getFrequency(variant, base, extra) > 0) {
@@ -267,7 +274,7 @@ function correctSingleWord(
 
   const primary = opticalVariants[0] || clean;
 
-  // Try splitting glued words like "tepungterigu" -> "tepung terigu" or "kacangtanah" -> "kacang tanah".
+  // Coba pecah kata menempel jika kedua potongannya terdaftar di kamus.
   const split = trySplitGluedWord(primary, base, extra);
   if (split) {
     return preserveCase(rawWord, split);
@@ -325,6 +332,7 @@ function correctSingleWord(
   return bestCandidate ? preserveCase(rawWord, bestCandidate) : rawWord;
 }
 
+// Koreksi typo OCR pada seluruh teks komposisi tanpa merusak spasi dan tanda baca.
 export function correctOcrText(text: string, extraWords?: string[]): string {
   if (!text || !text.trim()) return text;
 

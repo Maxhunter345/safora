@@ -22,12 +22,14 @@ export default function ScannerRouteScreen() {
       ? enabledProfiles.map((p) => p.name).join(', ')
       : (activeProfile?.name || account.name || 'Semua Profil Nonaktif');
 
+  // Kumpulkan kata alergen kustom dari profil aktif untuk kamus koreksi OCR.
   const customAllergenWords = enabledProfiles.flatMap((profile) =>
     (profile.customAllergens || [])
       .filter((ca) => ca.enabled !== false)
       .flatMap((ca) => [ca.name, ...(ca.derivatives || [])])
   );
 
+  // Analisis teks hasil scan terhadap profil aktif lalu simpan ke riwayat.
   const handleScanComplete = async (
     text: string,
     source: 'CAMERA_OCR' | 'MANUAL_INPUT',

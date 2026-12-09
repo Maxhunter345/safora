@@ -67,7 +67,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
   const sideControlsWidth = 104 + rightInset;
   const topControlsHeight = topInset + 56;
 
-  // Taller frame in portrait, wider frame in landscape to match how packaging labels are held.
+  // Sesuaikan ukuran kotak bidik: lebih tinggi saat portrait, lebih lebar saat landscape.
   const reticleSize: Size2D = isLandscape
     ? (() => {
         const availableWidth = Math.max(220, width - leftInset - 56 - sideControlsWidth - 24);
@@ -84,6 +84,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
         return { width: Math.round(frameWidth), height: Math.round(frameHeight) };
       })();
 
+  // Catat dimensi pratinjau dan kotak bidik untuk pemetaan koordinat crop.
   const handleContainerLayout = (event: LayoutChangeEvent) => {
     const { width: containerW, height: containerH } = event.nativeEvent.layout;
     previewSizeRef.current = { width: containerW, height: containerH };
@@ -107,8 +108,10 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
     }
   }, [permission, requestPermission]);
 
+  // Kamera hanya aktif di perangkat mobile saat izin diberikan dan layar sedang fokus.
   const cameraAvailable = Platform.OS !== 'web' && !!permission?.granted && !cameraError && isFocused;
 
+  // Ambil foto, hitung area crop kotak bidik, jalankan OCR, lalu validasi kualitas teks.
   const handleCaptureOCR = async () => {
     if (!cameraReady || !cameraRef.current || isProcessingOCR) return;
     hapticService.impact();
@@ -152,6 +155,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
         return;
       }
 
+      // Tolak hasil jika foto terlalu buram atau kata terbaca kurang dari 3.
       const readableWords = result.rawText
         .split(/\s+/)
         .filter((word) => word.replace(/[^a-zA-Z0-9]/g, '').length > 1);
@@ -170,6 +174,7 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
         return;
       }
 
+      // Minta konfirmasi jika judul komposisi/ingredients tidak terdeteksi.
       if (!result.hasIngredientHeading) {
         Alert.alert(
           t('scanner.headingMissingTitle'),

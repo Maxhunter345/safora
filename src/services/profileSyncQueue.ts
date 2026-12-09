@@ -45,6 +45,7 @@ export function getSyncQueueKey(uid: string): string {
   return `${QUEUE_KEY_PREFIX}${uid}`;
 }
 
+// Gabungkan operasi duplikat pada profil/dokumen yang sama agar hemat request sinkronisasi.
 export function coalesceSyncOperations(
   existing: ProfileSyncOperation[],
   incoming: ProfileSyncOperation
@@ -117,6 +118,7 @@ async function persistSyncQueue(
   await storage.setItem(key, JSON.stringify(queue));
 }
 
+// Tambahkan operasi perubahan profil ke antrean offline persisten di AsyncStorage.
 export async function enqueueSyncOperation(
   uid: string,
   operation: ProfileSyncOperation,
@@ -135,6 +137,7 @@ export async function clearSyncQueue(
   await storage.removeItem(getSyncQueueKey(uid));
 }
 
+// Kirim seluruh antrean operasi ke Firestore; hentikan dan simpan sisa jika koneksi putus.
 export async function flushSyncQueue(
   uid: string,
   executor: (operation: ProfileSyncOperation) => Promise<void>,

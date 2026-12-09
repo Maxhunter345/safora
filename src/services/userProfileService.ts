@@ -31,7 +31,7 @@ function defaultSelfProfile(displayName: string): SubProfile {
   };
 }
 
-/** Creates the Firestore user doc + default Self sub-profile if missing. */
+// Buat dokumen pengguna dan sub-profil default di Firestore jika belum ada.
 export async function ensureUserDocument(
   uid: string,
   email: string,
@@ -70,6 +70,7 @@ export async function ensureUserDocument(
   return { user, subProfiles };
 }
 
+// Simpan atau perbarui daftar sub-profil keluarga ke koleksi Firestore.
 export async function saveSubProfiles(uid: string, subProfiles: SubProfile[]): Promise<void> {
   await Promise.all(
     subProfiles.map((profile) =>
@@ -97,9 +98,7 @@ export async function updateUserDocument(
   );
 }
 
-/**
- * Adds a custom allergen to a specific sub-profile.
- */
+// Tambahkan alergen kustom beserta daftar turunannya ke sub-profil tertentu.
 export async function addCustomAllergenToProfile(
   uid: string,
   subProfile: SubProfile,
@@ -126,7 +125,7 @@ export async function addCustomAllergenToProfile(
   return updatedSubProfile;
 }
 
-/** Deletes all sub-profile docs and the parent user document in Firestore. */
+// Hapus semua sub-profil dan dokumen induk pengguna dari Firestore.
 export async function deleteUserAccountData(uid: string): Promise<void> {
   const subProfilesSnap = await getDocs(collection(db, 'users', uid, 'subProfiles'));
   await Promise.all(subProfilesSnap.docs.map((item) => deleteDoc(item.ref)));

@@ -15,10 +15,7 @@ export interface SecureStoreBackend {
 
 const MAX_CHUNK_BYTES = 1800;
 
-/**
- * expo-secure-store only allows [A-Za-z0-9._-] in keys.
- * Firebase Auth keys contain ':' and other punctuation, so encode them injectively.
- */
+// Encode karakter kunci Firebase Auth agar valid di expo-secure-store.
 export function sanitizeSecureStoreKey(rawKey: string): string {
   let encoded = '';
   for (let i = 0; i < rawKey.length; i++) {
@@ -41,6 +38,7 @@ function utf8CharByteLength(codePoint: number): number {
   return 4;
 }
 
+// Pecah payload sesi menjadi potongan UTF-8 maks 1800 byte sesuai batas SecureStore.
 export function splitIntoUtf8Chunks(value: string, maxBytes = MAX_CHUNK_BYTES): string[] {
   if (!value) return [''];
 
@@ -79,6 +77,7 @@ const defaultSecureBackend: SecureStoreBackend = {
   deleteItemAsync: (key) => SecureStore.deleteItemAsync(key, defaultSecureStoreOptions),
 };
 
+// Buat adapter penyimpanan sesi Auth terenkripsi dengan migrasi otomatis dari AsyncStorage lama.
 export function createSecureAuthStorage(
   secureBackend: SecureStoreBackend = defaultSecureBackend,
   legacyStorage?: AuthPersistenceStorage

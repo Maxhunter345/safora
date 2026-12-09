@@ -39,6 +39,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
   const isWarning = result.overallRisk === "WARNING";
   const isSafe = result.overallRisk === "SAFE";
 
+  // Picu pola getaran haptik sesuai tingkat risiko hasil analisis.
   useEffect(() => {
     if (isDanger) {
       hapticService.danger();

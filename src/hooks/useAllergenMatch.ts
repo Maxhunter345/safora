@@ -21,6 +21,7 @@ const SAFE_NUMERIC_MEASUREMENT =
 
 export type AllergenMatchSections = Partial<IngredientSections>;
 
+// Cocokkan teks komposisi dengan alergen aktif, bangun token highlight, dan tentukan status risiko.
 export function analyzeAllergens(
   extractedText: string,
   userAllergenIds: string[],
@@ -118,7 +119,7 @@ export function analyzeAllergens(
     }
   }
 
-  // Evaluate longer multi-word phrases first so "kacang kedelai" maps to soy rather than generic "kacang".
+  // Urutkan frasa multi-kata dari yang terpanjang agar "kacang kedelai" cocok ke Soy, bukan "kacang".
   phraseRules.sort(
     (a, b) => b.words.length - a.words.length || b.rawDerivative.length - a.rawDerivative.length
   );
@@ -148,6 +149,7 @@ export function analyzeAllergens(
     return names.length > 0 ? names : undefined;
   };
 
+  // Evaluasi tiap token pada bagian bahan utama atau peringatan untuk deteksi alergen & highlight.
   const evaluateSection = (sectionText: string, isPrecautionarySection: boolean) => {
     if (!sectionText) return;
     const tokens = sectionText.split(/(\s+|[,\(\)\[\]\.:;\/-])/);
@@ -258,7 +260,7 @@ export function analyzeAllergens(
     }
   };
 
-  // Match direct ingredients before precautionary statements so real allergens stay HIGH severity.
+  // Evaluasi bahan utama lebih dulu agar alergen langsung tetap berstatus HIGH (DANGER).
   evaluateSection(resolvedSections.ingredientsText, false);
   if (resolvedSections.ingredientsText && resolvedSections.precautionaryText) {
     highlightedTokens.push({ text: '\n', isDangerous: false, isWarning: false });
@@ -306,6 +308,7 @@ export function analyzeAllergens(
   };
 }
 
+// Gabungkan daftar alergen standar dan kustom dari semua profil keluarga yang aktif.
 export function analyzeAllergensForProfiles(
   extractedText: string,
   profiles: SubProfile[],

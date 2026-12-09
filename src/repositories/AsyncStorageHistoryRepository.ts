@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { IHistoryRepository } from './types';
 import { ScanHistoryRecord } from '../types/history';
 
+// Repository riwayat scan berbasis AsyncStorage per akun dengan cache di memori.
 export class AsyncStorageHistoryRepository implements IHistoryRepository {
   private inMemoryCache: Record<string, ScanHistoryRecord[]> = {};
   private loadedKeys = new Set<string>();
@@ -15,6 +16,7 @@ export class AsyncStorageHistoryRepository implements IHistoryRepository {
     return [...(this.inMemoryCache[key] || [])];
   }
 
+  // Ambil seluruh riwayat scan akun terkait dari cache memori atau AsyncStorage.
   async getAll(userId?: string): Promise<ScanHistoryRecord[]> {
     const key = this.getStorageKey(userId);
     if (!this.loadedKeys.has(key)) {
@@ -44,6 +46,7 @@ export class AsyncStorageHistoryRepository implements IHistoryRepository {
     return [...(this.inMemoryCache[key] || [])];
   }
 
+  // Simpan catatan scan baru di posisi teratas lalu tulis ke AsyncStorage.
   async addRecord(record: ScanHistoryRecord): Promise<void> {
     const key = this.getStorageKey(record.userId);
     const existing = this.loadedKeys.has(key)

@@ -38,6 +38,7 @@ function isSameDay(d1: Date, d2: Date): boolean {
   );
 }
 
+// Layar Beranda: tampilkan ringkasan statistik scan, kalender aktivitas, tips alergi, dan scan terbaru.
 export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   accountName,
   history,
@@ -176,6 +177,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   }, [history, selectedDate]);
 
   // Real statistics strictly for the selected date
+  // Hitung ringkasan total scan, produk aman, dan produk bermasalah dari riwayat.
   const stats = useMemo(() => {
     const total = selectedDateScans.length;
     let clean = 0;

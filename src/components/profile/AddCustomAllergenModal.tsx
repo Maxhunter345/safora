@@ -43,6 +43,7 @@ export interface AddCustomAllergenModalProps {
   onSave: (name: string, icon: string, description: string, derivatives: string[]) => void;
 }
 
+// Modal tambah alergen kustom dengan saran otomatis turunan bahan dari Open Food Facts.
 export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
   visible,
   onClose,
@@ -85,6 +86,7 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
     };
   }, []);
 
+  // Ambil saran kata turunan dari Open Food Facts dan cegah race condition memakai requestId.
   const loadDerivativesForTerm = (trimmed: string) => {
     const requestId = ++fetchRequestIdRef.current;
     setFetchError(null);

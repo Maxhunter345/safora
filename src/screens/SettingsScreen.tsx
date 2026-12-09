@@ -29,6 +29,7 @@ import {
 } from "../services/authService";
 import { hapticService } from "../services/hapticService";
 
+// Layar Pengaturan: ubah bahasa, profil akun, kata sandi, sesi logout, dan hapus akun permanen.
 export const SettingsScreen: React.FC = () => {
   const router = useRouter();
   const { language, setLanguage, t } = useLanguage();
@@ -102,6 +103,7 @@ export const SettingsScreen: React.FC = () => {
     ]);
   };
 
+  // Simpan perubahan nama tampilan akun ke Firebase Auth dan Firestore.
   const handleSaveAccount = async () => {
     const trimmedName = name.trim();
     if (!trimmedName) {
@@ -153,6 +155,7 @@ export const SettingsScreen: React.FC = () => {
     setPasswordError(null);
   };
 
+  // Validasi dan perbarui kata sandi akun email setelah verifikasi kata sandi lama.
   const handleSubmitPasswordChange = async () => {
     if (!isPasswordUser || isUpdatingPassword) return;
     setPasswordError(null);
@@ -216,6 +219,7 @@ export const SettingsScreen: React.FC = () => {
     setDeleteError(null);
   };
 
+  // Konfirmasi dan hapus akun beserta seluruh data lokal/cloud secara permanen.
   const handleConfirmDeleteAccount = async () => {
     if (isDeleting) return;
     if (!isGoogleUser && !deletePassword.trim()) return;

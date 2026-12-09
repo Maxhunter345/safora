@@ -77,6 +77,7 @@ function sanitizeAccountDetails(raw: unknown): AccountDetails {
   };
 }
 
+// Terapkan perubahan offline yang belum tersinkron ke daftar profil terbaru.
 function applyPendingOpsToProfiles(
   baseProfiles: SubProfile[],
   pendingOps: ProfileSyncOperation[]
@@ -97,6 +98,7 @@ function applyPendingOpsToProfiles(
   return result;
 }
 
+// Kelola state multi-profil keluarga, alergen, cache offline, dan sinkronisasi Firestore.
 export function ProfileProvider({ children }: PropsWithChildren) {
   const { user, isGuest } = useAuth();
   const uid = !isGuest && user ? user.id : null;
@@ -136,6 +138,7 @@ export function ProfileProvider({ children }: PropsWithChildren) {
     }
   }, []);
 
+  // Jalankan satu operasi antrean sinkronisasi (upsert/hapus sub-profil atau update user) ke Firestore.
   const executeSyncOperation = useCallback(async (targetUid: string, op: ProfileSyncOperation) => {
     if (op.type === 'UPSERT_SUB_PROFILE') {
       await withRetry(
@@ -159,6 +162,7 @@ export function ProfileProvider({ children }: PropsWithChildren) {
     });
   }, []);
 
+  // Dorong seluruh antrean perubahan offline ke Firestore secara berurutan.
   const flushPendingSync = useCallback(
     async (targetUid: string) => {
       if (!targetUid) return;
@@ -204,6 +208,7 @@ export function ProfileProvider({ children }: PropsWithChildren) {
     [executeSyncOperation]
   );
 
+  // Masukkan perubahan ke antrean lokal lalu langsung coba sinkronkan ke cloud.
   const queueAndFlush = useCallback(
     (operation: ProfileSyncOperation) => {
       const targetUid = uidRef.current;
@@ -306,7 +311,7 @@ export function ProfileProvider({ children }: PropsWithChildren) {
 
     setAccount({ name: user?.displayName || '', email: user?.email || '' });
 
-    // Hydrate from local offline cache + pending sync queue immediately so offline opens work cleanly.
+    // Muat cache lokal + antrean sync lebih dulu agar aplikasi langsung siap saat offline.
     void Promise.all([
       AsyncStorage.getItem(getUserCacheKey(uid)),
       AsyncStorage.getItem(getUserActiveCacheKey(uid)),
@@ -432,7 +437,7 @@ export function ProfileProvider({ children }: PropsWithChildren) {
       }
     );
 
-    // Auto-retry pending outbox operations whenever connectivity returns.
+    // Kirim ulang antrean perubahan offline secara otomatis begitu internet tersambung kembali.
     const unsubscribeNetInfo = NetInfo.addEventListener((state) => {
       if (cancelled) return;
       const online = state.isConnected !== false && state.isInternetReachable !== false;

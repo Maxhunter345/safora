@@ -62,6 +62,7 @@ function toUserProfile(firebaseUser: User): UserProfile {
   };
 }
 
+// Kelola state autentikasi global (akun Firebase, mode tamu offline, login, logout, hapus akun).
 export function AuthProvider({ children }: PropsWithChildren) {
   const [authState, setAuthState] = useState<AuthState>({
     isAuthenticated: false,
@@ -196,6 +197,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
   }, []);
 
+  // Aktifkan mode tamu lokal tanpa perlu koneksi atau akun Firebase.
   const continueAsGuest = useCallback(() => {
     setError(null);
     AsyncStorage.setItem(GUEST_STORAGE_KEY, 'true').catch(() => {});
@@ -223,6 +225,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     });
   }, []);
 
+  // Hapus akun Firebase beserta seluruh cache profil, antrean sync, dan riwayat lokal.
   const deleteAccount = useCallback(async (currentPassword?: string) => {
     setError(null);
     const uid = authState.user?.id;

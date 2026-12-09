@@ -29,6 +29,7 @@ if (!firebaseConfig.apiKey || !firebaseConfig.projectId) {
 
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
+// Inisialisasi Firebase Auth dengan penyimpanan sesi terenkripsi SecureStore di perangkat mobile.
 function createAuth(): Auth {
   if (Platform.OS === 'web') {
     return getAuth(app);

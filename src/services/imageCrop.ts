@@ -15,6 +15,7 @@ export {
   type Size2D,
 } from './reticleCrop';
 
+// Potong foto ke area kotak bidik dan perkecil resolusinya sebelum masuk OCR.
 export async function cropImageToRect(
   imageUri: string,
   cropRect: CropRect,

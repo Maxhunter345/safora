@@ -30,6 +30,7 @@ function generateCustomAllergenId() {
   return `custom_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 }
 
+// Layar Profil: kelola anggota keluarga (multi-profil), alergen standar, dan alergen kustom.
 export const ProfileScreen: React.FC = () => {
   const router = useRouter();
   const { t } = useLanguage();
@@ -66,6 +67,7 @@ export const ProfileScreen: React.FC = () => {
   const [selectedInfoAllergen, setSelectedInfoAllergen] =
     useState<AllergenDefinition | null>(null);
 
+  // Simpan alergen kustom baru beserta turunannya ke profil yang sedang dipilih.
   const handleSaveCustomAllergen = (
     name: string,
     icon: string,
@@ -125,6 +127,7 @@ export const ProfileScreen: React.FC = () => {
     setEditorModalVisible(true);
   };
 
+  // Simpan perubahan profil anggota keluarga atau buat profil baru.
   const handleSaveProfile = (draft: SubProfile) => {
     if (!draft.name.trim()) return;
     if (!draft.id) {

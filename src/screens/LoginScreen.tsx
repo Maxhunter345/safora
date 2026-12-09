@@ -9,6 +9,7 @@ import { GoogleIcon } from '../components/ui/GoogleIcon';
 import { colors } from '../constants/theme';
 import { useAuth } from '../hooks/useAuth';
 
+// Layar Masuk: autentikasi dengan email/password, Google Sign-In, atau lanjut sebagai tamu.
 export function LoginScreen() {
   const router = useRouter();
   const {
@@ -26,6 +27,7 @@ export function LoginScreen() {
 
   const canSubmit = Boolean(email.trim() && password.trim()) && !isLoading && !isGoogleLoading;
 
+  // Validasi form lalu autentikasi email/password ke Firebase Auth.
   const handleLogin = async () => {
     if (!canSubmit) return;
     clearError();

@@ -715,9 +715,7 @@ async function persistCache(): Promise<void> {
   }
 }
 
-/**
- * Synchronous dictionary lookup.
- */
+// Ambil terjemahan UI secara instan dari kamus statis lokal (ID/EN).
 export function getStaticTranslation(
   key: string,
   lang: SupportedLanguage,
@@ -730,9 +728,7 @@ export function getStaticTranslation(
   return fallbackDict[key] || key;
 }
 
-/**
- * Translates any custom string using free Google Translate API with local caching.
- */
+// Terjemahkan teks dinamis memakai Google Translate API dengan cache lokal di AsyncStorage.
 export async function translateDynamicText(
   text: string,
   targetLang: SupportedLanguage,

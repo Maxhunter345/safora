@@ -35,6 +35,7 @@ type HistoryRowItem = {
   showDateHeader: boolean;
 };
 
+// Layar Riwayat: tampilkan catatan scan dengan filter risiko, pencarian, dan pengelompokan tanggal.
 export const HistoryScreen: React.FC<HistoryScreenProps> = ({
   onSelectRecord,
   onStartScan,
@@ -52,7 +53,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
     }, [refreshHistory])
   );
 
-  // Filter history by risk level AND search query, and precompute timeline headers once
+  // Saring riwayat berdasarkan status risiko dan kata kunci lalu kelompokkan per tanggal.
   const displayedHistory = useMemo<HistoryRowItem[]>(() => {
     let result = history;
 

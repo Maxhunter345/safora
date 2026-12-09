@@ -27,6 +27,7 @@ export interface WelcomeScreenProps {
   onGetStarted?: () => void;
 }
 
+// Layar Onboarding: tampilkan slide pengenalan aplikasi sebelum masuk ke alur login/tamu.
 export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onGetStarted }) => {
   const router = useRouter();
 

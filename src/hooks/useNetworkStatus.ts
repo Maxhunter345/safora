@@ -8,6 +8,7 @@ export interface NetworkStatus {
   connectionType: string;
 }
 
+// Pantau status koneksi internet perangkat secara real-time memakai NetInfo.
 export function useNetworkStatus(): NetworkStatus {
   const [networkState, setNetworkState] = useState<NetInfoState | null>(null);
 

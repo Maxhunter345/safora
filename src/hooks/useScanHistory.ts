@@ -3,6 +3,7 @@ import { ScanHistoryRecord } from '../types/history';
 import { historyService } from '../services/historyService';
 import { useAuth } from './useAuth';
 
+// Hook reaktif untuk membaca, menambah, dan menghapus riwayat pemindaian per akun/tamu.
 export function useScanHistory() {
   const { user, isGuest } = useAuth();
   const currentUserId = isGuest || !user ? 'guest' : user.id;

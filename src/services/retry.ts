@@ -20,6 +20,7 @@ export function isOfflineError(error: unknown): error is OfflineError {
   );
 }
 
+// Periksa apakah perangkat sedang terhubung ke internet melalui NetInfo.
 export async function isDeviceOnline(): Promise<boolean> {
   try {
     const state = await NetInfo.fetch();
@@ -127,6 +128,7 @@ const defaultSleep = (ms: number) =>
     setTimeout(resolve, ms);
   });
 
+// Jalankan ulang permintaan jaringan yang gagal sementara memakai exponential backoff.
 export async function withRetry<T>(
   task: () => Promise<T>,
   options: RetryOptions = {}
@@ -174,6 +176,7 @@ export async function withRetry<T>(
   throw lastError;
 }
 
+// Bungkus fetch standar dengan batas waktu (AbortController) agar tidak menggantung.
 export async function fetchWithTimeout(
   url: string,
   init: RequestInit = {},

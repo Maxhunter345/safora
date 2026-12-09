@@ -16,6 +16,7 @@ export const unstable_settings = {
   initialRouteName: 'welcome',
 };
 
+// Atur navigasi utama beserta redirect otomatis berdasarkan status login/tamu.
 function RootNavigation() {
   const { isAuthenticated, isGuest, isLoading } = useAuth();
   const segments = useSegments();
@@ -49,6 +50,7 @@ function RootNavigation() {
     }
   }, [isAuthenticated, isGuest, isLoading, segments, router]);
 
+  // Kunci layar utama ke portrait, kecuali modal scanner yang mendukung rotasi penuh.
   return (
     <Stack screenOptions={{ headerShown: false, orientation: 'portrait_up' }}>
       <Stack.Screen name="welcome" options={{ headerShown: false }} />
@@ -72,6 +74,7 @@ function RootNavigation() {
   );
 }
 
+// Bungkus seluruh aplikasi dengan provider tema, bahasa, autentikasi, profil, dan banner offline.
 export default function RootLayout() {
   const colorScheme = useColorScheme();
 

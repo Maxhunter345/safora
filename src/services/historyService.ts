@@ -4,12 +4,7 @@ import { historyRepository } from '../repositories';
 type HistoryListener = () => void;
 const listeners = new Set<HistoryListener>();
 
-/**
- * Service facade for Scan History operations.
- * Implements Repository Pattern delegation (Week 02: Architecture & Design Patterns).
- * Keeps 100% backward-compatibility with all screens, hooks, and services.
- * Features pub/sub event broadcasting so all components stay in sync across the app.
- */
+// Facade layanan riwayat scan yang meneruskan ke repository sekaligus menyiarkan event pub/sub.
 export const historyService = {
   subscribe(listener: HistoryListener): () => void {
     listeners.add(listener);

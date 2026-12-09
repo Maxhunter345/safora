@@ -47,6 +47,7 @@ export const OCR_TEST_PRESETS = [
   },
 ];
 
+// Jalankan pipeline OCR on-device: crop gambar, inferensi ML Kit, ekstraksi komposisi, dan koreksi typo.
 export async function recognizeTextFromImage(
   imageUri: string,
   options?: RecognizeImageOptions,
@@ -57,6 +58,7 @@ export async function recognizeTextFromImage(
     );
   }
 
+  // Pastikan modul native Google ML Kit tersedia (tidak jalan di Expo Go).
   if (!NativeModules.TextRecognition) {
     throw new Error("ML_KIT_NATIVE_MODULE_MISSING");
   }
@@ -70,13 +72,15 @@ export async function recognizeTextFromImage(
       targetUri = await cropImageToRect(imageUri, options.cropRect);
       wasCropped = true;
     } catch (cropError) {
-      // Fall back to the full frame so OCR still works if device EXIF dimensions mismatch.
+      // Jika crop gagal (misalnya mismatch EXIF), gunakan foto penuh sebagai cadangan.
       console.warn("[OCR] Reticle crop failed, falling back to full photo", cropError);
     }
   }
 
+  // Jalankan model deep learning Google ML Kit secara lokal di perangkat.
   const recognized = await TextRecognition.recognize(targetUri);
   const fullText = recognized.text.trim();
+  // Pisahkan bagian komposisi dari teks pengganggu, lalu perbaiki typo OCR dengan SymSpell.
   const extraction = extractIngredientText(fullText);
   const correctedIngredients = correctOcrText(
     extraction.ingredientsText,

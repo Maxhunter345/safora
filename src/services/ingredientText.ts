@@ -19,6 +19,7 @@ export interface IngredientExtraction extends IngredientSections {
   hasHeading: boolean;
 }
 
+// Bersihkan teks OCR dari simbol sampah, nomor BPOM/P-IRT, angka barcode, dan huruf nyasar.
 export function sanitizeOcrNoise(text: string): string {
   if (!text) return '';
 
@@ -35,6 +36,7 @@ export function sanitizeOcrNoise(text: string): string {
     .trim();
 }
 
+// Gabungkan kata yang terpotong tanda hubung antarbaris dan rapikan spasi.
 function normalizeOcrLines(ocrText: string): string[] {
   return ocrText
     .replace(/([a-zA-Z])-\r?\n\s*([a-zA-Z])/g, '$1$2')
@@ -43,6 +45,7 @@ function normalizeOcrLines(ocrText: string): string[] {
     .filter(Boolean);
 }
 
+// Normalisasi angka mirip huruf (0/1/5) agar judul komposisi tetap terdeteksi.
 function normalizeHeadingProbe(line: string): string {
   return line
     .replace(/0/g, 'o')
@@ -50,6 +53,7 @@ function normalizeHeadingProbe(line: string): string {
     .replace(/5/g, 's');
 }
 
+// Cari baris awal yang memuat judul komposisi/ingredients.
 function findHeadingMatch(lines: string[]): { index: number; remainder: string } | null {
   for (let i = 0; i < lines.length; i += 1) {
     const startMatch = INGREDIENT_HEADING_START.exec(normalizeHeadingProbe(lines[i]));
@@ -91,6 +95,7 @@ function collectMultilineStatement(lines: string[], startIndex: number): { state
   return { statement: parts.join(' ').trim(), endIndex };
 }
 
+// Pisahkan teks menjadi daftar bahan utama dan peringatan kontaminasi silang (precautionary).
 export function splitIngredientSections(text: string): IngredientSections {
   const normalized = text.replace(/\s+/g, ' ').trim();
   if (!normalized) {
@@ -132,7 +137,7 @@ function collectTrailingAllergenStatements(
   ingredientParts: string[],
   precautionaryParts: string[],
 ) {
-  // Allergen statements can appear outside the ingredient panel, including after nutrition facts.
+  // Tetap pindai pernyataan alergen yang sering ditaruh di luar panel komposisi (setelah tabel gizi).
   for (let index = startIndex; index < lines.length; index += 1) {
     const line = lines[index];
     if (PRECAUTIONARY_START.test(line)) {
@@ -149,6 +154,7 @@ function collectTrailingAllergenStatements(
   }
 }
 
+// Ekstrak bagian komposisi utama dan peringatan alergen dari teks mentah hasil OCR.
 export function extractIngredientText(ocrText: string): IngredientExtraction {
   if (!ocrText || !ocrText.trim()) {
     return {

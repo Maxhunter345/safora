@@ -25,6 +25,7 @@ interface LanguageContextValue {
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
+// Provider bahasa aplikasi (ID/EN) dengan preferensi tersimpan di AsyncStorage.
 export function LanguageProvider({ children }: PropsWithChildren) {
   const [language, setLanguageState] = useState<SupportedLanguage>('id');
   const [isLoading, setIsLoading] = useState(true);

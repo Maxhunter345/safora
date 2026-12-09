@@ -34,6 +34,7 @@ export function getGoogleIosClientId(): string | undefined {
   return value || undefined;
 }
 
+// Cek apakah modul native RNGoogleSignin tersedia (tidak ada di Expo Go/web).
 export function isNativeGoogleSignInAvailable(): boolean {
   if (Platform.OS === 'web') {
     return false;
@@ -145,6 +146,7 @@ function normalizeNativeGoogleError(error: unknown, statusCodes: typeof StatusCo
   return error;
 }
 
+// Jalankan dialog Google Sign-In native dan kembalikan ID token untuk Firebase Auth.
 export async function signInWithNativeGoogle(
   options: NativeGoogleSignInOptions = {}
 ): Promise<string> {
@@ -216,6 +218,7 @@ export async function signInWithNativeGoogle(
   }
 }
 
+// Bersihkan sesi Google Sign-In native saat logout atau hapus akun.
 export async function signOutFromNativeGoogle(): Promise<void> {
   if (Platform.OS === 'web') {
     return;
