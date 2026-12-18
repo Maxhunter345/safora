@@ -24,7 +24,7 @@ Untuk menguji aplikasi pada Android APK maupun build lokal:
 
 - **Login Email & Password (Firebase Auth):**
   - **Email:** `almero1323@gmail.com`
-  - **Password:** `123456790`
+  - **Password:** `1234567890`
 - **Guest Mode (Tanpa Login):** Pilih tombol **Lanjut sebagai Tamu** di layar awal untuk memakai manajemen profil lokal, pemindaian label, pencocokan alergen, dan riwayat pemindaian secara langsung di perangkat.
 - **Native Google Sign-In:** Tersedia pada Android APK / Development Build dengan memilih akun Google yang aktif di perangkat Android (tidak aktif di Expo Go atau Web).
 - **Uji Cepat Tanpa Kemasan Fisik:** Buka tab/modal **Scanner -> Input Komposisi Manual** untuk memakai teks bebas maupun prasetel contoh bahan.
