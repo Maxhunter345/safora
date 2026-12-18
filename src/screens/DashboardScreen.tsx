@@ -74,9 +74,17 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
       else prefix = t("dashboard.goodEvening") || "Good Evening";
     }
 
-    const displayName = accountName?.trim() || "Almer";
+    const displayName = accountName?.trim() || t("common.defaultUser");
     return `${prefix}, ${displayName}`;
   }, [language, accountName, t]);
+
+  const weekdayLabels = useMemo(
+    () =>
+      language === "id"
+        ? ["M", "S", "S", "R", "K", "J", "S"]
+        : ["S", "M", "T", "W", "T", "F", "S"],
+    [language]
+  );
 
   // Map of dates with scans to quickly identify which days have scans
   const scanDatesMap = useMemo(() => {
@@ -104,14 +112,13 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
     const startOfWeek = new Date(now);
     startOfWeek.setDate(now.getDate() - currentDay);
 
-    const labels = ["S", "M", "T", "W", "T", "F", "S"];
     const days: DayItem[] = [];
 
     for (let i = 0; i < 7; i++) {
       const d = new Date(startOfWeek);
       d.setDate(startOfWeek.getDate() + i);
       days.push({
-        label: labels[i],
+        label: weekdayLabels[i],
         dateNumber: d.getDate(),
         fullDate: d,
         isToday: isSameDay(d, now),
@@ -119,7 +126,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
     }
 
     return days;
-  }, []);
+  }, [weekdayLabels]);
 
   // Days of the full month currently viewed
   const monthDays = useMemo<DayItem[]>(() => {
@@ -128,14 +135,13 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
     const firstDayIndex = new Date(year, month, 1).getDay(); // 0 = Sun
     const totalDaysInMonth = new Date(year, month + 1, 0).getDate();
     const now = new Date();
-    const labels = ["S", "M", "T", "W", "T", "F", "S"];
 
     const items: DayItem[] = [];
 
     // Leading empty slots for proper alignment under day labels
     for (let i = 0; i < firstDayIndex; i++) {
       items.push({
-        label: labels[i],
+        label: weekdayLabels[i],
         dateNumber: 0,
         fullDate: new Date(year, month, 1 - (firstDayIndex - i)),
         isToday: false,
@@ -147,7 +153,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
     for (let day = 1; day <= totalDaysInMonth; day++) {
       const d = new Date(year, month, day);
       items.push({
-        label: labels[d.getDay()],
+        label: weekdayLabels[d.getDay()],
         dateNumber: day,
         fullDate: d,
         isToday: isSameDay(d, now),
@@ -156,7 +162,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
     }
 
     return items;
-  }, [viewedMonth]);
+  }, [viewedMonth, weekdayLabels]);
 
   // Formatted header for month and year
   const monthTitle = useMemo(() => {
@@ -377,7 +383,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
             <View style={styles.monthGridContainer}>
               {/* Day column headers */}
               <View style={styles.monthDaysHeaderRow}>
-                {["S", "M", "T", "W", "T", "F", "S"].map((col, idx) => (
+                {weekdayLabels.map((col, idx) => (
                   <Text key={idx} style={styles.monthHeaderDayLabel}>
                     {col}
                   </Text>
@@ -595,7 +601,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
-    paddingBottom: spacing.xxxl,
+    paddingBottom: spacing.xxxl + 40,
   },
   header: {
     marginTop: spacing.xs,

@@ -43,6 +43,7 @@ export interface AllergenAnalysisResult {
   matchedAllergens: MatchedAllergen[];
   safeIngredients: string[];
   highlightedTokens: HighlightToken[];
+  unconfiguredAllergens?: boolean;
   executionTimeMs: number;
   timestamp: number;
   sourceType: 'CAMERA_OCR' | 'MANUAL_INPUT' | 'BARCODE_API';

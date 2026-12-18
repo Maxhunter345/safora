@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -138,6 +139,17 @@ export const ProfileScreen: React.FC = () => {
   };
 
   const handleLogout = () => {
+    if (Platform.OS === "web") {
+      if (
+        typeof window !== "undefined" &&
+        typeof window.confirm === "function" &&
+        window.confirm(t("profile.logoutConfirm"))
+      ) {
+        logout();
+      }
+      return;
+    }
+
     Alert.alert(t("profile.logout"), t("profile.logoutConfirm"), [
       { text: t("common.cancel"), style: "cancel" },
       {

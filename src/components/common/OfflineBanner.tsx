@@ -2,10 +2,12 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
+import { useLanguage } from '../../i18n/LanguageContext';
 import { radii, spacing, typography } from '../../constants/theme';
 
 export const OfflineBanner: React.FC = () => {
   const { isOffline } = useNetworkStatus();
+  const { t } = useLanguage();
   const insets = useSafeAreaInsets();
 
   if (!isOffline) {
@@ -22,7 +24,7 @@ export const OfflineBanner: React.FC = () => {
     >
       <View style={styles.pill}>
         <View style={styles.indicatorDot} />
-        <Text style={styles.bannerText}>Offline Mode</Text>
+        <Text style={styles.bannerText}>{t('common.offlineMode')}</Text>
       </View>
     </View>
   );

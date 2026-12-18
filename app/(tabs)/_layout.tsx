@@ -1,6 +1,6 @@
 import { Tabs, useRouter } from 'expo-router';
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -55,8 +55,9 @@ export default function TabLayout() {
   const { t } = useLanguage();
   const isDark = colorScheme === 'dark';
 
-  const bottomPadding = insets.bottom > 0 ? insets.bottom : 8;
-  const tabBarHeight = 58 + bottomPadding;
+  const bottomPadding =
+    insets.bottom > 0 ? insets.bottom : Platform.OS === 'web' ? 10 : 8;
+  const tabBarHeight = (Platform.OS === 'web' ? 66 : 60) + bottomPadding;
 
   return (
     <Tabs
@@ -79,10 +80,14 @@ export default function TabLayout() {
           shadowOpacity: isDark ? 0.25 : 0.05,
           shadowRadius: 4,
         },
+        tabBarItemStyle: {
+          paddingVertical: 2,
+        },
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '600',
           marginTop: 2,
+          lineHeight: 14,
         },
       }}
     >

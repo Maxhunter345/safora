@@ -40,6 +40,19 @@ export interface FlushSyncResult {
 }
 
 const QUEUE_KEY_PREFIX = '@safora_profile_sync_queue_';
+const queueLockByUid = new Map<string, Promise<unknown>>();
+
+function withUidQueueLock<T>(uid: string, task: () => Promise<T>): Promise<T> {
+  const prev = queueLockByUid.get(uid) ?? Promise.resolve();
+  const next = prev.catch(() => {}).then(task);
+  const cleanup = next.finally(() => {
+    if (queueLockByUid.get(uid) === cleanup) {
+      queueLockByUid.delete(uid);
+    }
+  });
+  queueLockByUid.set(uid, cleanup);
+  return next;
+}
 
 export function getSyncQueueKey(uid: string): string {
   return `${QUEUE_KEY_PREFIX}${uid}`;
@@ -124,17 +137,21 @@ export async function enqueueSyncOperation(
   operation: ProfileSyncOperation,
   storage: QueueStorageLike = AsyncStorage
 ): Promise<ProfileSyncOperation[]> {
-  const current = await loadSyncQueue(uid, storage);
-  const next = coalesceSyncOperations(current, operation);
-  await persistSyncQueue(uid, next, storage);
-  return next;
+  return withUidQueueLock(uid, async () => {
+    const current = await loadSyncQueue(uid, storage);
+    const next = coalesceSyncOperations(current, operation);
+    await persistSyncQueue(uid, next, storage);
+    return next;
+  });
 }
 
 export async function clearSyncQueue(
   uid: string,
   storage: QueueStorageLike = AsyncStorage
 ): Promise<void> {
-  await storage.removeItem(getSyncQueueKey(uid));
+  return withUidQueueLock(uid, async () => {
+    await storage.removeItem(getSyncQueueKey(uid));
+  });
 }
 
 // Kirim seluruh antrean operasi ke Firestore; hentikan dan simpan sisa jika koneksi putus.
@@ -143,32 +160,34 @@ export async function flushSyncQueue(
   executor: (operation: ProfileSyncOperation) => Promise<void>,
   storage: QueueStorageLike = AsyncStorage
 ): Promise<FlushSyncResult> {
-  const queue = await loadSyncQueue(uid, storage);
-  if (queue.length === 0) {
-    return { syncedCount: 0, remainingCount: 0, isOffline: false, error: null };
-  }
-
-  let syncedCount = 0;
-
-  for (let i = 0; i < queue.length; i++) {
-    const op = queue[i];
-    try {
-      await executor(op);
-      syncedCount += 1;
-    } catch (error) {
-      const remaining = queue.slice(i);
-      await persistSyncQueue(uid, remaining, storage);
-      return {
-        syncedCount,
-        remainingCount: remaining.length,
-        isOffline: isOfflineError(error),
-        error,
-      };
+  return withUidQueueLock(uid, async () => {
+    const queue = await loadSyncQueue(uid, storage);
+    if (queue.length === 0) {
+      return { syncedCount: 0, remainingCount: 0, isOffline: false, error: null };
     }
-  }
 
-  await persistSyncQueue(uid, [], storage);
-  return { syncedCount, remainingCount: 0, isOffline: false, error: null };
+    let syncedCount = 0;
+
+    for (let i = 0; i < queue.length; i++) {
+      const op = queue[i];
+      try {
+        await executor(op);
+        syncedCount += 1;
+      } catch (error) {
+        const remaining = queue.slice(i);
+        await persistSyncQueue(uid, remaining, storage);
+        return {
+          syncedCount,
+          remainingCount: remaining.length,
+          isOffline: isOfflineError(error),
+          error,
+        };
+      }
+    }
+
+    await persistSyncQueue(uid, [], storage);
+    return { syncedCount, remainingCount: 0, isOffline: false, error: null };
+  });
 }
 
 export function shouldKeepInQueue(error: unknown): boolean {

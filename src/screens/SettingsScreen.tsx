@@ -281,6 +281,9 @@ export const SettingsScreen: React.FC = () => {
               ]}
               onPress={() => setLanguage("id")}
               activeOpacity={0.8}
+              accessibilityRole="radio"
+              accessibilityLabel={t("settings.indonesian")}
+              accessibilityState={{ selected: language === "id" }}
             >
               <View style={styles.languageInfo}>
                 <Text style={styles.languageFlag}>🇮🇩</Text>
@@ -311,6 +314,9 @@ export const SettingsScreen: React.FC = () => {
               ]}
               onPress={() => setLanguage("en")}
               activeOpacity={0.8}
+              accessibilityRole="radio"
+              accessibilityLabel="English"
+              accessibilityState={{ selected: language === "en" }}
             >
               <View style={styles.languageInfo}>
                 <Text style={styles.languageFlag}>🇬🇧</Text>

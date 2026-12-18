@@ -21,6 +21,8 @@ export interface ButtonProps {
   rightIcon?: React.ReactNode;
   style?: ViewStyle;
   textStyle?: TextStyle;
+  accessibilityLabel?: string;
+  testID?: string;
 }
 
 export const Button: React.FC<ButtonProps> = ({
@@ -34,6 +36,8 @@ export const Button: React.FC<ButtonProps> = ({
   rightIcon,
   style,
   textStyle,
+  accessibilityLabel,
+  testID,
 }) => {
   const isPrimary = variant === 'primary';
   const isSecondary = variant === 'secondary';
@@ -72,6 +76,10 @@ export const Button: React.FC<ButtonProps> = ({
       activeOpacity={0.8}
       onPress={onPress}
       disabled={disabled || loading}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityState={{ disabled: Boolean(disabled || loading), busy: Boolean(loading) }}
+      testID={testID}
       style={[
         styles.button,
         getPadding(),

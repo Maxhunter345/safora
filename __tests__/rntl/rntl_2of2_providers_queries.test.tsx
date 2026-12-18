@@ -1,4 +1,5 @@
 import React from 'react';
+import { Platform } from 'react-native';
 import { screen, userEvent, waitFor } from '@testing-library/react-native';
 
 import { renderWithProviders } from './renderWithProviders';
@@ -251,5 +252,57 @@ describe('5. Component Testing: RNTL (2/2) — Providers, Role Queries & userEve
 
     expect(await screen.findByText('Aman Dikonsumsi')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Scan Produk Lain/i })).toBeTruthy();
+  });
+
+  test('RT2-08 [BUG-03 FIX]: ResultScreen displays setup warning instead of SAFE when unconfiguredAllergens=true', async () => {
+    await renderWithProviders(
+      <ResultScreen
+        result={{
+          ...safeResult,
+          unconfiguredAllergens: true,
+        }}
+        profileName="Tamu"
+        productName="Peanut Butter Cookies"
+        onGoBack={jest.fn()}
+      />,
+      { language: 'id' }
+    );
+
+    expect(await screen.findByText('Belum Ada Alergen Dipilih')).toBeTruthy();
+    expect(screen.getByText('Perlu Atur Profil')).toBeTruthy();
+    expect(screen.queryByText('Aman Dikonsumsi')).toBeNull();
+  });
+
+  test('RT2-09 [BUG-05 FIX]: HistoryScreen Clear All uses window.confirm fallback on Web', async () => {
+    const user = userEvent.setup();
+    const originalOs = Platform.OS;
+    const originalConfirm = (globalThis as any).window?.confirm;
+    const mockConfirm = jest.fn(() => true);
+    Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
+    (globalThis as any).window = { ...(globalThis as any).window, confirm: mockConfirm };
+
+    mockHistoryData = [
+      {
+        id: 'h-web-1',
+        profileId: 'sub-self',
+        profileName: 'Pengguna',
+        productName: 'Corn Chips',
+        timestamp: Date.now(),
+        result: safeResult,
+      },
+    ];
+
+    try {
+      await renderWithProviders(<HistoryScreen />, { language: 'id' });
+      expect(await screen.findByText('Riwayat Scan')).toBeTruthy();
+      await user.press(screen.getByRole('button', { name: 'Hapus Semua' }));
+      expect(mockConfirm).toHaveBeenCalledTimes(1);
+      expect(mockClearAll).toHaveBeenCalledTimes(1);
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: originalOs, configurable: true });
+      if ((globalThis as any).window) {
+        (globalThis as any).window.confirm = originalConfirm;
+      }
+    }
   });
 });

@@ -32,6 +32,7 @@ export function AuthFormField({
     <View style={styles.field}>
       <Text style={[styles.label, isFocused && styles.labelFocused]}>{label}</Text>
       <View
+        collapsable={false}
         style={[
           styles.inputContainer,
           isFocused && styles.inputContainerFocused,
@@ -39,7 +40,7 @@ export function AuthFormField({
         ]}
       >
         {iconLeft ? (
-          <View style={styles.iconLeft}>
+          <View style={styles.iconLeft} pointerEvents="none">
             <Feather
               name={iconLeft}
               size={18}
@@ -115,11 +116,6 @@ const styles = StyleSheet.create({
   inputContainerFocused: {
     borderColor: colors.primary,
     backgroundColor: '#FFFFFF',
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 1,
   },
   inputContainerError: {
     borderColor: colors.danger,

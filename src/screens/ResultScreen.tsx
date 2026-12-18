@@ -12,7 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../components/common/Button";
 import { DangerHighlightText } from "../components/results/DangerHighlightText";
-import { colors, radii, spacing, typography } from "../constants/theme";
+import { colors, radii, spacing } from "../constants/theme";
 import { useLanguage } from "../i18n/LanguageContext";
 import { hapticService } from "../services/hapticService";
 import { AllergenAnalysisResult } from "../types/allergen";
@@ -35,27 +35,35 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
   onSaveToHistory,
 }) => {
   const { t } = useLanguage();
-  const isDanger = result.overallRisk === "DANGER";
-  const isWarning = result.overallRisk === "WARNING";
-  const isSafe = result.overallRisk === "SAFE";
+  const isUnconfigured = Boolean(result.unconfiguredAllergens);
+  const isDanger = !isUnconfigured && result.overallRisk === "DANGER";
+  const isWarning = !isUnconfigured && result.overallRisk === "WARNING";
+  const isSafe = !isUnconfigured && result.overallRisk === "SAFE";
 
   // Picu pola getaran haptik sesuai tingkat risiko hasil analisis.
   useEffect(() => {
     if (isDanger) {
       hapticService.danger();
-    } else if (isWarning) {
+    } else if (isWarning || isUnconfigured) {
       hapticService.warning();
     } else {
       hapticService.success();
     }
-  }, [isDanger, isWarning]);
+  }, [isDanger, isWarning, isUnconfigured]);
 
   const handleShare = () => {
     const dangerousItems =
-      result.matchedAllergens.map((m) => m.matchedWord).join(", ") || "None";
+      result.matchedAllergens.map((m) => m.matchedWord).join(", ") ||
+      t("common.none");
+    const productLabel = productName
+      ? `"${productName}"`
+      : t("result.shareProductFallback");
+    const statusLabel = isUnconfigured
+      ? t("result.unconfiguredBadge")
+      : result.overallRisk;
     Share.share({
-      title: `${productName || "Product"} - Allergen Evaluation: ${result.overallRisk}`,
-      message: `Hasil Evaluasi Alergen untuk ${productName ? `"${productName}"` : "Produk"}\nProfil: ${profileName}\nStatus: ${result.overallRisk}\nBahan terdeteksi: ${dangerousItems}\nKomposisi: ${result.rawText}`,
+      title: `${productName || t("result.shareProductFallback")} - ${t("result.analysisResults")}: ${statusLabel}`,
+      message: `${t("result.shareHeader")} ${productLabel}\n${t("result.shareProfile")}: ${profileName}\n${t("result.shareStatus")}: ${statusLabel}\n${t("result.shareDetected")}: ${dangerousItems}\n${t("result.shareComposition")}: ${result.rawText}`,
     });
   };
 
@@ -107,7 +115,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                 style={[
                   styles.badge,
                   isDanger && styles.badgeDanger,
-                  isWarning && styles.badgeWarning,
+                  (isWarning || isUnconfigured) && styles.badgeWarning,
                   isSafe && styles.badgeSafe,
                 ]}
               >
@@ -115,15 +123,17 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                   style={[
                     styles.badgeText,
                     isDanger && styles.badgeTextDanger,
-                    isWarning && styles.badgeTextWarning,
+                    (isWarning || isUnconfigured) && styles.badgeTextWarning,
                     isSafe && styles.badgeTextSafe,
                   ]}
                 >
-                  {isDanger
-                    ? t("history.filter.danger")
-                    : isWarning
-                      ? t("history.filter.warning")
-                      : t("history.filter.safe")}
+                  {isUnconfigured
+                    ? t("result.unconfiguredBadge")
+                    : isDanger
+                      ? t("history.filter.danger")
+                      : isWarning
+                        ? t("history.filter.warning")
+                        : t("history.filter.safe")}
                 </Text>
               </View>
 
@@ -137,18 +147,22 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
 
             {/* Verdict Headline & Description */}
             <Text style={styles.verdictTitle}>
-              {isDanger
-                ? t("result.dangerVerdictTitle")
-                : isWarning
-                  ? t("result.warningVerdictTitle")
-                  : t("result.safeVerdictTitle")}
+              {isUnconfigured
+                ? t("result.unconfiguredTitle")
+                : isDanger
+                  ? t("result.dangerVerdictTitle")
+                  : isWarning
+                    ? t("result.warningVerdictTitle")
+                    : t("result.safeVerdictTitle")}
             </Text>
             <Text style={styles.verdictDesc}>
-              {isDanger
-                ? t("result.dangerVerdictDesc")
-                : isWarning
-                  ? t("result.warningVerdictDesc")
-                  : t("result.safeVerdictDesc")}
+              {isUnconfigured
+                ? t("result.unconfiguredDesc")
+                : isDanger
+                  ? t("result.dangerVerdictDesc")
+                  : isWarning
+                    ? t("result.warningVerdictDesc")
+                    : t("result.safeVerdictDesc")}
             </Text>
 
             {/* Detected Allergens Breakdown List */}
@@ -192,10 +206,10 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                             </Text>
                             <Text style={styles.offendingType}>
                               {item.isPrecautionary
-                                ? `Jejak kontaminasi (${item.allergenName})`
+                                ? `${t("result.typePrecautionary")} (${item.allergenName})`
                                 : item.isDerivative
-                                  ? `Turunan tersembunyi (${item.allergenName})`
-                                  : `Alergen utama (${item.allergenName})`}
+                                  ? `${t("result.typeDerivative")} (${item.allergenName})`
+                                  : `${t("result.typePrimary")} (${item.allergenName})`}
                             </Text>
                           </View>
                         </View>

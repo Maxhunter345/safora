@@ -21,7 +21,8 @@ import { radii, spacing } from '../constants/theme';
 import { useLanguage } from '../i18n/LanguageContext';
 import { ManualInputModal } from '../components/scanner/ManualInputModal';
 import { recognizeTextFromImage } from '../services/ocrService';
-import { IngredientSections } from '../services/ingredientText';
+import { extractIngredientText, IngredientSections } from '../services/ingredientText';
+import { correctOcrText } from '../services/symSpellCorrector';
 import { calculateReticleCropRect, Rect2D, Size2D } from '../services/reticleCrop';
 import { hapticService } from '../services/hapticService';
 
@@ -410,7 +411,26 @@ export const ScannerScreen: React.FC<ScannerScreenProps> = ({
       <ManualInputModal
         visible={isManualModalOpen}
         onClose={() => setIsManualModalOpen(false)}
-        onSubmitText={(text) => onScanComplete(text, 'MANUAL_INPUT')}
+        onSubmitText={(text) => {
+          const extraction = extractIngredientText(text);
+          const correctedIngredients = correctOcrText(
+            extraction.ingredientsText,
+            customAllergenWords,
+          );
+          const correctedPrecautionary = correctOcrText(
+            extraction.precautionaryText,
+            customAllergenWords,
+          );
+          const combined =
+            [correctedIngredients, correctedPrecautionary]
+              .filter(Boolean)
+              .join(' ')
+              .trim() || text.trim();
+          onScanComplete(combined, 'MANUAL_INPUT', {
+            ingredientsText: correctedIngredients,
+            precautionaryText: correctedPrecautionary,
+          });
+        }}
       />
     </View>
   );

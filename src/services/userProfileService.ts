@@ -125,6 +125,36 @@ export async function addCustomAllergenToProfile(
   return updatedSubProfile;
 }
 
+export interface UserAccountSnapshot {
+  user: UserDocument | null;
+  subProfiles: SubProfile[];
+}
+
+/** Captures an in-memory snapshot of the user's Firestore documents for rollback if Auth deletion fails. */
+export async function snapshotUserAccountData(uid: string): Promise<UserAccountSnapshot> {
+  const userSnap = await getDoc(doc(db, 'users', uid));
+  const subProfilesSnap = await getDocs(collection(db, 'users', uid, 'subProfiles'));
+  return {
+    user: userSnap.exists() ? (userSnap.data() as UserDocument) : null,
+    subProfiles: subProfilesSnap.docs.map((item) => item.data() as SubProfile),
+  };
+}
+
+/** Restores previously snapshotted Firestore documents after a failed Auth account deletion. */
+export async function restoreUserAccountData(
+  uid: string,
+  snapshot: UserAccountSnapshot
+): Promise<void> {
+  if (snapshot.user) {
+    await setDoc(doc(db, 'users', uid), snapshot.user);
+  }
+  await Promise.all(
+    snapshot.subProfiles.map((profile) =>
+      setDoc(doc(db, 'users', uid, 'subProfiles', profile.id), profile)
+    )
+  );
+}
+
 // Hapus semua sub-profil dan dokumen induk pengguna dari Firestore.
 export async function deleteUserAccountData(uid: string): Promise<void> {
   const subProfilesSnap = await getDocs(collection(db, 'users', uid, 'subProfiles'));

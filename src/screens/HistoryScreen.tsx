@@ -135,6 +135,17 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
   );
 
   const handleClearAll = useCallback(() => {
+    if (Platform.OS === "web") {
+      if (
+        typeof window !== "undefined" &&
+        typeof window.confirm === "function" &&
+        window.confirm(t("history.clearConfirmMsg"))
+      ) {
+        void clearAll();
+      }
+      return;
+    }
+
     Alert.alert(t("history.clearConfirmTitle"), t("history.clearConfirmMsg"), [
       { text: t("common.cancel"), style: "cancel" },
       { text: t("common.delete"), style: "destructive", onPress: clearAll },

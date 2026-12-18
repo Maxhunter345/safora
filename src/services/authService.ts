@@ -29,6 +29,8 @@ import {
 import {
   deleteUserAccountData,
   ensureUserDocument,
+  restoreUserAccountData,
+  snapshotUserAccountData,
   updateUserDocument,
 } from './userProfileService';
 
@@ -195,6 +197,17 @@ export async function logoutFromFirebase() {
   await signOutFromNativeGoogle();
 }
 
+async function deleteAccountWithRollback(user: User) {
+  const snapshot = await snapshotUserAccountData(user.uid);
+  await deleteUserAccountData(user.uid);
+  try {
+    await deleteUser(user);
+  } catch (deleteError) {
+    await restoreUserAccountData(user.uid, snapshot).catch(() => {});
+    throw deleteError;
+  }
+}
+
 // Verifikasi ulang akun, hapus seluruh data Firestore, lalu hapus akun Firebase permanen.
 export async function deleteCurrentUserAccount(currentPassword?: string) {
   const user = auth.currentUser;
@@ -215,8 +228,7 @@ export async function deleteCurrentUserAccount(currentPassword?: string) {
       await reauthenticateWithCredential(user, googleCredential);
     }
 
-    await deleteUserAccountData(user.uid);
-    await deleteUser(user);
+    await deleteAccountWithRollback(user);
     await signOutFromNativeGoogle();
     return;
   }
@@ -233,8 +245,7 @@ export async function deleteCurrentUserAccount(currentPassword?: string) {
 
   const credential = EmailAuthProvider.credential(user.email, currentPassword);
   await reauthenticateWithCredential(user, credential);
-  await deleteUserAccountData(user.uid);
-  await deleteUser(user);
+  await deleteAccountWithRollback(user);
 }
 
 export async function updateDisplayName(fullName: string) {

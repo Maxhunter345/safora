@@ -1,11 +1,14 @@
 import React from 'react';
+import { Platform } from 'react-native';
 import { render, screen, fireEvent } from '@testing-library/react-native';
 
 import { Button } from '../../src/components/common/Button';
+import { OfflineBanner } from '../../src/components/common/OfflineBanner';
 import { DangerHighlightText } from '../../src/components/results/DangerHighlightText';
 import { HistoryFilterPills } from '../../src/components/history/HistoryFilterPills';
 import { HistoryItemCard } from '../../src/components/history/HistoryItemCard';
 import { ManualInputModal } from '../../src/components/scanner/ManualInputModal';
+import { AddCustomAllergenModal } from '../../src/components/profile/AddCustomAllergenModal';
 import { LanguageProvider } from '../../src/i18n/LanguageContext';
 import type { ScanHistoryRecord } from '../../src/types/history';
 
@@ -154,5 +157,53 @@ describe('4. Component Testing: RNTL (1/2) — Isolated Component Tests', () => 
       'Komposisi: Enriched wheat flour, sugar, peanut butter (roasted peanuts, salt).'
     );
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('RT1-08 [BUG-06 & BUG-09 FIX]: OfflineBanner stays hidden on Web when navigator.onLine=true and localizes when offline', async () => {
+    const originalOs = Platform.OS;
+    const originalNavigator = (globalThis as any).navigator;
+    Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
+
+    try {
+      Object.defineProperty(globalThis, 'navigator', {
+        value: { onLine: true },
+        configurable: true,
+      });
+      const { unmount } = await render(
+        <LanguageProvider>
+          <OfflineBanner />
+        </LanguageProvider>
+      );
+      expect(screen.queryByText(/Offline/i)).toBeNull();
+      await unmount();
+
+      Object.defineProperty(globalThis, 'navigator', {
+        value: { onLine: false },
+        configurable: true,
+      });
+      await render(
+        <LanguageProvider>
+          <OfflineBanner />
+        </LanguageProvider>
+      );
+      expect(await screen.findByText('Mode Offline')).toBeTruthy();
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: originalOs, configurable: true });
+      Object.defineProperty(globalThis, 'navigator', {
+        value: originalNavigator,
+        configurable: true,
+      });
+    }
+  });
+
+  test('RT1-09 [BUG-10 FIX]: AddCustomAllergenModal exposes Cancel & Save via getByRole("button")', async () => {
+    await render(
+      <LanguageProvider>
+        <AddCustomAllergenModal visible onClose={jest.fn()} onSave={jest.fn()} />
+      </LanguageProvider>
+    );
+
+    expect(screen.getByRole('button', { name: 'Batal' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Simpan' })).toBeTruthy();
   });
 });

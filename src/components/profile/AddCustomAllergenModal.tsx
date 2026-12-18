@@ -434,6 +434,8 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
               style={styles.cancelBtn}
               onPress={handleCancel}
               activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={t("common.cancel")}
             >
               <Text style={styles.cancelBtnText}>{t("common.cancel")}</Text>
             </TouchableOpacity>
@@ -446,6 +448,9 @@ export const AddCustomAllergenModal: React.FC<AddCustomAllergenModalProps> = ({
               onPress={() => void handleSave()}
               disabled={!name.trim() || isSaving}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={t("common.save")}
+              accessibilityState={{ disabled: !name.trim() || isSaving, busy: isSaving }}
             >
               {isSaving ? (
                 <ActivityIndicator size="small" color="#FFFFFF" />

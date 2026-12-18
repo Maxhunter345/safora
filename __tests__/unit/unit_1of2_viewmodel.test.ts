@@ -20,7 +20,10 @@ mock.module('@react-native-async-storage/async-storage', () => ({
 const { analyzeAllergens, analyzeAllergensForProfiles } = await import(
   '../../src/hooks/useAllergenMatch'
 );
+const { extractIngredientText } = await import('../../src/services/ingredientText');
+const { correctOcrText } = await import('../../src/services/symSpellCorrector');
 const { getAllergenById } = await import('../../src/constants/allergens');
+const { getStaticTranslation } = await import('../../src/services/translationService');
 const { enqueueSyncOperation, loadSyncQueue } = await import(
   '../../src/services/profileSyncQueue'
 );
@@ -167,5 +170,69 @@ describe('Unit Testing (1/2) — ViewModel & Core Business Logic', () => {
 
     const queued = await loadSyncQueue(uid, storage);
     expect(queued.map((op) => op.type)).toEqual(['UPSERT_SUB_PROFILE', 'UPDATE_USER_DOC']);
+  });
+
+  test('UT1-08 [BUG-01 FIX]: ignores free-from / negation claims while keeping contrast allergens active', () => {
+    const gfChips =
+      'INGREDIENTS: Organic stone ground yellow corn, organic sunflower oil, sea salt. Certified Gluten-Free. Free of peanuts, tree nuts, dairy, soy, and eggs.';
+    const safeRes = analyzeAllergens(gfChips, ['peanut', 'treenut', 'dairy', 'gluten', 'soy', 'egg']);
+    expect(safeRes.overallRisk).toBe('SAFE');
+    expect(safeRes.matchedAllergens).toHaveLength(0);
+    expect(safeRes.safeIngredients).not.toContain('and eggs');
+
+    const idNeg = analyzeAllergens(
+      'Komposisi: Tepung beras, gula, bebas gluten. Tidak mengandung susu, kacang, dan telur.',
+      ['gluten', 'dairy', 'peanut', 'egg']
+    );
+    expect(idNeg.overallRisk).toBe('SAFE');
+    expect(idNeg.matchedAllergens).toHaveLength(0);
+
+    const contrastRes = analyzeAllergens('Free of peanuts, but contains milk.', ['peanut', 'dairy']);
+    expect(contrastRes.overallRisk).toBe('DANGER');
+    expect(contrastRes.matchedAllergens.map((m) => m.allergenId)).toEqual(['dairy']);
+  });
+
+  test('UT1-09 [BUG-02 FIX]: prevents substring & safe-compound false positives without dropping real allergens', () => {
+    const idFish = analyzeAllergens('Komposisi: Tepung terigu, gula, garam. Enak disajikan dingin.', ['fish']);
+    expect(idFish.overallRisk).toBe('SAFE');
+    expect(idFish.matchedAllergens).toHaveLength(0);
+
+    const enSafe = analyzeAllergens(
+      'Ingredients: Cocoa butter, coconut milk, buckwheat flour, maltodextrin',
+      ['dairy', 'gluten']
+    );
+    expect(enSafe.overallRisk).toBe('SAFE');
+    expect(enSafe.matchedAllergens).toHaveLength(0);
+
+    const mixedReal = analyzeAllergens(
+      'Ingredients: Almond milk, soy milk, peanut butter',
+      ['dairy', 'treenut', 'soy', 'peanut']
+    );
+    const ids = mixedReal.matchedAllergens.map((m) => m.allergenId);
+    expect(ids).toContain('treenut');
+    expect(ids).toContain('soy');
+    expect(ids).toContain('peanut');
+    expect(ids).not.toContain('dairy');
+  });
+
+  test('UT1-10 [BUG-03 FIX]: flags unconfiguredAllergens=true when scanning with 0 configured allergens', () => {
+    const res = analyzeAllergens('Ingredients: Peanuts, wheat flour, milk', []);
+    expect(res.unconfiguredAllergens).toBe(true);
+    expect(res.matchedAllergens).toHaveLength(0);
+  });
+
+  test('UT1-11 [BUG-04 & BUG-09 FIX]: manual input extraction cleans nutrition noise + corrects typos; Indonesian history.title localized', () => {
+    const pasted =
+      'Komposisi: rnilk, pean0t, gula.\nInformasi Nilai Gizi: Takaran saji 30g\nBPOM RI MD 12345678';
+    const extracted = extractIngredientText(pasted);
+    const corrected = correctOcrText(extracted.ingredientsText);
+    expect(corrected).not.toContain('Informasi Nilai Gizi');
+    const res = analyzeAllergens(corrected, ['dairy', 'peanut']);
+    expect(res.overallRisk).toBe('DANGER');
+    expect(res.matchedAllergens.map((m) => m.allergenId)).toEqual(['dairy', 'peanut']);
+
+    expect(getStaticTranslation('history.title', 'id')).toBe('Riwayat Scan');
+    expect(getStaticTranslation('common.offlineMode', 'id')).toBe('Mode Offline');
+    expect(getStaticTranslation('result.typePrimary', 'en')).toBe('Primary allergen');
   });
 });

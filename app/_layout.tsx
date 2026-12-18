@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -49,6 +50,21 @@ function RootNavigation() {
       }
     }
   }, [isAuthenticated, isGuest, isLoading, segments, router]);
+
+  if (isLoading) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: '#F8FAFC',
+        }}
+      >
+        <ActivityIndicator size="large" color="#059669" />
+      </View>
+    );
+  }
 
   // Kunci layar utama ke portrait, kecuali modal scanner yang mendukung rotasi penuh.
   return (
