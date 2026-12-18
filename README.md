@@ -2,7 +2,7 @@
 
 Aplikasi mobile lintas platform untuk memeriksa daftar komposisi makanan kemasan secara *offline-first* menggunakan Google ML Kit OCR *on-device* dan input teks manual, lalu memetakannya ke banyak sub-profil alergi keluarga dalam satu pemindaian.
 
-Dikembangkan oleh **Refactor Brain (Kelompok 3)** untuk mata kuliah **IF671: Mobile Cross Platform Programming**, Program Studi Informatika, Universitas Multimedia Nusantara (2026).
+Dikembangkan oleh **Refactor Brain (Kelompok 3)** untuk proyek akhir **IF670L / IF671: Cross Mobile Platform Programming**, Program Studi Informatika, Universitas Multimedia Nusantara (2026).
 
 ---
 
@@ -132,8 +132,9 @@ Panduan build EAS APK/AAB dan deploy aturan Firestore tersedia lengkap pada [DEP
 ## Tautan Artefak & Pengumpulan
 
 - **Source Code Terbaru (Branch `Alif`):** https://github.com/Maxhunter345/safora/tree/Alif
-- **Signed Android Preview APK (Google Drive):** https://drive.google.com/drive/folders/1VZ0MvdhpwDfLU1IlkLKRsWXEAlp5Os4y *(build terbaru `18/12/2026`, `Version 1.0.0`, EAS Build `1298912e-0e9a-452e-a071-18106849c6f3`)*
+- **Signed Android Preview APK (Google Drive):** https://drive.google.com/drive/folders/1VZ0MvdhpwDfLU1IlkLKRsWXEAlp5Os4y *(file langsung: https://drive.google.com/file/d/12qg_HFu4mtLfn07UB7T4OoN-0Pk20fVa/view?usp=drivesdk, build `18/12/2026`, `Version 1.0.0`, EAS Build `1298912e-0e9a-452e-a071-18106849c6f3`)*
 - **Dashboard EAS Build:** https://expo.dev/accounts/almeronumerouno/projects/safora
 - **Video Demo (Google Drive):** https://drive.google.com/drive/folders/1bPCRfm-cU4WCbJ3MOiD5i88YxGJEPqDu
 - **Bukti Testing & Audit Sebelumnya (Google Drive):** https://drive.google.com/drive/folders/1CYSnbXl6fH-2yOf4qmzywXTPzpNwBKvD
+- **Bukti Testing Terbaru (`791f0e8`, `18/12/2026`):** tersedia di folder `05_Testing_Evidence/` pada arsip pengumpulan (`01_typecheck_lint_bun_unit_791f0e8.png`, `02_jest_rntl_coverage_791f0e8.png`, `test_run_791f0e8_2026-12-18.txt`)
 - **Dokumen di Repositori:** [Final_Project_Report_Safora.docx](Final_Project_Report_Safora.docx), [Presentasi_UAS_Safora.pptx](Presentasi_UAS_Safora.pptx), [PRD_safora.md](PRD_safora.md), [DEPLOYMENT.md](DEPLOYMENT.md)
